@@ -51,6 +51,8 @@ export interface PhotoUploadSignature {
   timestamp: number;
   folder: string;
   publicId: string;
+  /** Signed upload context that MUST be sent back to Cloudinary with the file. */
+  context: string;
   uploadPreset?: string;
   signature: string;
   /** Seconds the signature is valid for. */

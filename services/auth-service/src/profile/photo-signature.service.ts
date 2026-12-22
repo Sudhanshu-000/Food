@@ -69,6 +69,7 @@ export class PhotoSignatureService {
       timestamp,
       folder,
       publicId,
+      context,
       signature,
       expiresIn,
     };
