@@ -1,0 +1,62 @@
+# ── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnpm-store/
+
+# ── Build outputs ────────────────────────────────────────────────────────────
+dist/
+build/
+out/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# ── Env & secrets (NEVER commit real credentials) ────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.test.example
+*.pem
+*.key
+*.p12
+service-account*.json
+
+# ── Expo / React Native ──────────────────────────────────────────────────────
+.expo/
+.expo-shared/
+ios/Pods/
+ios/build/
+android/build/
+android/app/build/
+android/.gradle/
+*.jks
+*.keystore
+*.mobileprovision
+
+# ── Logs & runtime ───────────────────────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+.yarn-error.log*
+pids/
+*.pid
+
+# ── Prisma ───────────────────────────────────────────────────────────────────
+prisma/*.db
+prisma/*.db-journal
+
+# ── Editors / OS ─────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+*.swp
+
+# ── Misc ─────────────────────────────────────────────────────────────────────
+.tmp/
+tmp/
+.cache/
