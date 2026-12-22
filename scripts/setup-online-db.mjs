@@ -301,8 +301,14 @@ async function main() {
   if (isRealPostgresUrl(databaseUrl) && isRealPostgresUrl(directUrl)) {
     log('🗄️  root .env me database URLs pehle se hain — unhi ko use kar rahe hain.');
   } else if (token) {
-    if (!token.startsWith('sbp_')) {
-      log('⚠️  SUPABASE_ACCESS_TOKEN "sbp_" se shuru nahi hota — phir bhi try kar rahe hain.');
+    if (
+      !token.startsWith('sbp_') ||
+      /yahan|paste|placeholder|your_token|example/i.test(token) ||
+      token.length < 20
+    ) {
+      fail(
+        'SUPABASE_ACCESS_TOKEN placeholder ya adhura lag raha hai. Supabase Access Tokens page se asli token copy karein (sbp_... wala lamba token) aur usi PowerShell window me daal kar dobara "pnpm db:online" chalayein.',
+      );
     }
     const provisioned = await provisionSupabase(token, envFile);
     databaseUrl = provisioned.databaseUrl;
