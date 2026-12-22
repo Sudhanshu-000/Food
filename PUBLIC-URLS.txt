@@ -1,0 +1,65 @@
+GHAR KA KHANA - LOCAL AND PUBLIC URLS
+======================================
+Updated: 2026-12-22 (while laptop, backend services, web apps and tunnels are running)
+
+LOCAL URLS (same laptop only)
+-----------------------------
+Customer web app  : http://localhost:3000
+Seller web app    : http://localhost:3001
+Admin dashboard   : http://localhost:3002
+Delivery web app  : http://localhost:3003
+API gateway       : http://localhost:8080   (internal; web apps proxy /api to it)
+
+PUBLIC URLS (Cloudflare Quick Tunnel, --protocol http2, temporary)
+------------------------------------------------------------------
+Customer web app  : https://thomas-introducing-meets-diary.trycloudflare.com
+Seller web app    : https://distinguished-eva-behaviour-remedies.trycloudflare.com
+Admin dashboard   : https://ave-fcc-tba-allocation.trycloudflare.com
+Delivery web app  : https://politics-bee-ali-highway.trycloudflare.com
+
+All four public URLs were verified:
+- /login returns HTTP 200
+- /api/health returns HTTP 200
+- POST /api/auth/login reaches the API gateway (online login works)
+
+ADMIN LOGIN
+-----------
+Admin email and password are stored only in the local root .env file
+(SUPER_ADMIN_EMAIL / SUPER_ADMIN_PASSWORD). They are intentionally not committed to Git.
+
+IMPORTANT WARNINGS
+------------------
+1. Change the admin password immediately before sharing the admin URL publicly.
+2. Quick Tunnel URLs are random and temporary. They stop working when the laptop sleeps/shuts
+   down or when the cloudflared process is closed.
+3. If a tunnel URL stops working, restart it from the project folder:
+     powershell -ExecutionPolicy Bypass -File scripts\share-web.ps1 -Port 3000
+     powershell -ExecutionPolicy Bypass -File scripts\share-web.ps1 -Port 3001
+     powershell -ExecutionPolicy Bypass -File scripts\share-web.ps1 -Port 3002
+     powershell -ExecutionPolicy Bypass -File scripts\share-web.ps1 -Port 3003
+   Then copy the new https://....trycloudflare.com URL into this file.
+4. Never commit .env or share secrets publicly.
+
+MOBILE APP (IN PROGRESS)
+------------------------
+Project folder : apps/mobile  (Expo + Expo Router + TypeScript)
+Run locally    :
+  cd D:\web-and-android-with-ios\ghar-ka-khana
+  $pnpm = "$env:APPDATA\npm\pnpm.cmd"
+  Copy-Item apps\mobile\.env.example apps\mobile\.env
+  # For Android emulator set EXPO_PUBLIC_API_GATEWAY_URL=http://10.0.2.2:8080
+  # For a physical phone use your laptop LAN IP, e.g. http://192.168.1.20:8080
+  & $pnpm --filter @ghar-ka-khana/mobile start
+
+Implemented in mobile scaffold:
+- Login, registration, mobile + email OTP verification, Terms acceptance
+- Customer profile onboarding, customer nearby-kitchen discovery within 2 KM and recent orders
+- Seller console: kitchen ONLINE/OFFLINE toggle and order accept/reject/prepare/ready actions
+- Delivery console: ONLINE toggle, 25-second rider location ping, available/active orders,
+  accept delivery, pickup/delivery status updates, 4-digit delivery OTP, Google Maps links
+- TypeScript typecheck passes
+
+Next mobile work:
+- Live-camera upload for seller/rider KYC and dish photos
+- Order placement/cart, custom meal bidding, wallet/payouts, realtime Socket.IO updates,
+  support calling, push notifications

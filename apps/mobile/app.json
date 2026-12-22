@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "Ghar Ka Khana",
+    "slug": "ghar-ka-khana",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "gharkakhana",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": false,
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ghar Ka Khana needs camera access to take live verification and dish photos.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Ghar Ka Khana uses your location to find kitchens within 2 KM and to share rider location during deliveries."
+        }
+      ]
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gharkakhana.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Ghar Ka Khana needs camera access to take live verification and dish photos.",
+        "NSLocationWhenInUseUsageDescription": "Ghar Ka Khana uses your location to find kitchens within 2 KM and to share rider location during deliveries."
+      }
+    },
+    "android": {
+      "package": "com.gharkakhana.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA"
+      ]
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}

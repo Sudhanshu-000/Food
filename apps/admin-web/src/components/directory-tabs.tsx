@@ -612,6 +612,22 @@ export function SellersTab() {
     }
   };
 
+  const setKitchenStatus = async (row: AnyRecord, kitchenStatus: 'ONLINE' | 'OFFLINE') => {
+    if (!window.confirm(`Switch ${row.kitchenName} ${kitchenStatus.toLowerCase()}?`)) return;
+    setBusyId(row.id);
+    setError(null);
+    setInfo(null);
+    try {
+      await api.patch(`/admin/sellers/${row.id}/kitchen-status`, { kitchenStatus });
+      setInfo(`${row.kitchenName} is now ${kitchenStatus}.`);
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -679,8 +695,8 @@ export function SellersTab() {
                       {row.user?.name} · {row.user?.email} · {row.user?.phone}
                     </p>
                     <p className="text-xs text-stone-500">
-                      FSSAI: {row.fssaiNumber ?? '—'} · Prep: {row.prepTimeMinutes ?? '—'} min · Daily limit:{' '}
-                      {row.dailyOrderLimit ?? '—'}
+                      FSSAI: {row.fssaiNumber ?? 'Not provided'} · Prep: {row.prepTimeMinutes ?? 0} min · Daily limit:{' '}
+                      {row.dailyOrderLimit ?? 'No limit'}
                     </p>
                     {row.rejectionReason && (
                       <p className="text-xs text-red-600">Rejection reason: {row.rejectionReason}</p>
@@ -701,9 +717,19 @@ export function SellersTab() {
                       </Button>
                     )}
                     {row.approvalStatus === 'APPROVED' && (
-                      <Button size="sm" variant="danger" loading={busyId === row.id} onClick={() => void decide(row, 'SUSPEND')}>
-                        Suspend
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={busyId === row.id}
+                          onClick={() => void setKitchenStatus(row, row.kitchenStatus === 'ONLINE' ? 'OFFLINE' : 'ONLINE')}
+                        >
+                          {row.kitchenStatus === 'ONLINE' ? 'Switch offline' : 'Switch online'}
+                        </Button>
+                        <Button size="sm" variant="danger" loading={busyId === row.id} onClick={() => void decide(row, 'SUSPEND')}>
+                          Suspend
+                        </Button>
+                      </>
                     )}
                     {row.approvalStatus === 'SUSPENDED' && (
                       <Button size="sm" variant="outline" loading={busyId === row.id} onClick={() => void decide(row, 'REINSTATE')}>
@@ -781,6 +807,23 @@ export function DeliveriesTab() {
     }
   };
 
+  const setOnlineStatus = async (row: AnyRecord, isOnline: boolean) => {
+    const label = row.user?.name ?? row.user?.phone ?? 'Delivery partner';
+    if (!window.confirm(`Mark ${label} ${isOnline ? 'online' : 'offline'}?`)) return;
+    setBusyId(row.id);
+    setError(null);
+    setInfo(null);
+    try {
+      await api.patch(`/admin/deliveries/${row.id}/online-status`, { isOnline });
+      setInfo(`${label} is now ${isOnline ? 'ONLINE' : 'OFFLINE'}.`);
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -849,10 +892,10 @@ export function DeliveriesTab() {
                       {Number(row.ratingAverage ?? 0).toFixed(1)} · Deliveries: {row.totalDeliveries ?? 0}
                     </p>
                     <p className="text-xs text-stone-500">
-                      License: {row.licenseNumber ?? '—'} · Docs:{' '}
+                      License: {row.licenseNumber ?? 'Encrypted'} · Docs:{' '}
                       {[row.hasLicense ? 'License' : null, row.hasGovtId ? 'Govt ID' : null, row.hasPayoutDetails ? 'Payout' : null]
                         .filter(Boolean)
-                        .join(', ') || '—'}
+                        .join(', ') || 'Not provided'}
                     </p>
                     {row.rejectionReason && (
                       <p className="text-xs text-red-600">Rejection reason: {row.rejectionReason}</p>
@@ -873,9 +916,19 @@ export function DeliveriesTab() {
                       </Button>
                     )}
                     {row.approvalStatus === 'APPROVED' && (
-                      <Button size="sm" variant="danger" loading={busyId === row.id} onClick={() => void decide(row, 'SUSPEND')}>
-                        Suspend
-                      </Button>
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={busyId === row.id}
+                          onClick={() => void setOnlineStatus(row, !row.isOnline)}
+                        >
+                          {row.isOnline ? 'Set offline' : 'Set online'}
+                        </Button>
+                        <Button size="sm" variant="danger" loading={busyId === row.id} onClick={() => void decide(row, 'SUSPEND')}>
+                          Suspend
+                        </Button>
+                      </>
                     )}
                     {row.approvalStatus === 'SUSPENDED' && (
                       <Button size="sm" variant="outline" loading={busyId === row.id} onClick={() => void decide(row, 'REINSTATE')}>

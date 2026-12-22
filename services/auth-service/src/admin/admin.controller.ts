@@ -8,6 +8,8 @@ import {
   adminUserListQuerySchema,
   approvalQueueQuerySchema,
   sellerIdParamSchema,
+  toggleKitchenStatusSchema,
+  toggleRiderStatusSchema,
   userIdParamSchema,
   type AdminCreateUserInput,
   type AdminSellerDecisionInput,
@@ -83,6 +85,15 @@ export class AdminController {
     return this.admin.decideSeller(admin.id, params.sellerId, input);
   }
 
+  @Patch('sellers/:sellerId/kitchen-status')
+  setSellerKitchenStatus(
+    @Param(new ZodValidationPipe(sellerIdParamSchema)) params: { sellerId: string },
+    @Body(new ZodValidationPipe(toggleKitchenStatusSchema))
+    input: { kitchenStatus: 'ONLINE' | 'OFFLINE' },
+  ) {
+    return this.admin.setSellerKitchenStatus(params.sellerId, input.kitchenStatus);
+  }
+
   @Get('deliveries')
   listDeliveries(
     @Query(new ZodValidationPipe(approvalQueueQuerySchema))
@@ -103,5 +114,13 @@ export class AdminController {
     @Body(new ZodValidationPipe(adminSellerDecisionSchema)) input: AdminSellerDecisionInput,
   ) {
     return this.admin.decideDelivery(admin.id, params.deliveryProfileId, input);
+  }
+
+  @Patch('deliveries/:deliveryProfileId/online-status')
+  setDeliveryOnlineStatus(
+    @Param(new ZodValidationPipe(deliveryIdParamSchema)) params: { deliveryProfileId: string },
+    @Body(new ZodValidationPipe(toggleRiderStatusSchema)) input: { isOnline: boolean },
+  ) {
+    return this.admin.setDeliveryOnlineStatus(params.deliveryProfileId, input.isOnline);
   }
 }

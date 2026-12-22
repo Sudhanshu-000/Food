@@ -1,232 +1,214 @@
-# Phase 4 — Terms & Conditions Gate + Admin Master Dashboard
+# Phase 4 - Terms & Conditions Gate + Admin Master Dashboard
 
-Phase 4 mein humne **teeno apps** (customer-web, seller-web, admin-web) ke liye
-OTP verification ke baad **Terms & Conditions acceptance** step add kiya, aur
-admin panel se **har role ke T&C content ko customize** karne ki poori system
-banayi. Customer ke liye Terms ke baad **profile step** compulsory hai.
+Phase 4 added a mandatory **Terms & Conditions acceptance** step after OTP verification for every
+role, a complete admin system for editing and versioning legal copy, the admin master dashboard, the
+customer profile onboarding step, and the delivery partner web app.
 
----
-
-## 1. Naya Onboarding Flow (sab roles ke liye)
+## 1. New onboarding flow (all roles)
 
 ```
 Register / Login
-   │
-   ▼
-VERIFY_MOBILE  →  VERIFY_EMAIL  →  ACCEPT_TERMS  →  role-specific step
-                                                   │
-              ┌────────────────────────────────────┼────────────────────────────┐
-              ▼                                    ▼                            ▼
-   CUSTOMER: COMPLETE_CUSTOMER_PROFILE      SELLER: COMPLETE_SELLER_PROFILE   DELIVERY: COMPLETE_DELIVERY_PROFILE
-              │                                    │                            │
-              ▼                                    ▼                            ▼
-            DONE                         WAIT_FOR_ADMIN_APPROVAL → DONE   WAIT_FOR_ADMIN_APPROVAL → DONE
+   |
+   v
+VERIFY_MOBILE -> VERIFY_EMAIL -> ACCEPT_TERMS -> role-specific step
+                                                   |
+        +------------------------------------------+---------------------------+
+        v                                          v                           v
+CUSTOMER: COMPLETE_CUSTOMER_PROFILE    SELLER: COMPLETE_SELLER_PROFILE   DELIVERY: COMPLETE_DELIVERY_PROFILE
+        |                                          |                           |
+        v                                          v                           v
+       DONE                           WAIT_FOR_ADMIN_APPROVAL -> DONE   WAIT_FOR_ADMIN_APPROVAL -> DONE
 ```
 
-- `nextStep` ab `ACCEPT_TERMS` return karta hai jab tak user us role ke
-  **active T&C version** ko accept nahi kar leta.
-- T&C accept karne ke baad:
-  - **Customer** → customer profile step (`name`, `dietaryPreference`, optional
-    `gender`, `dateOfBirth`, `preferredLanguage`) → `PUT /auth/customer/profile`
-    → `DONE`.
-  - **Seller** → kitchen KYC form (existing) → admin approval wait.
-  - **Delivery partner** → rider KYC form (mobile app mein Phase 5) → admin approval wait.
-  - **Admin / Super Admin** → seedha dashboard (Terms accept karne ke baad).
-- Agar admin koi **naya T&C version publish** karta hai, to us audience ke sabhi
-  users ko next login/refresh par dobara accept karna hoga.
-
----
+- `nextStep` returns `ACCEPT_TERMS` until the user accepts the active T&C version for their role.
+- After T&C acceptance:
+  - **Customer** -> customer profile step (`name`, `dietaryPreference`, optional `gender`,
+    `dateOfBirth`, `preferredLanguage`) -> `PUT /auth/customer/profile` -> `DONE`.
+  - **Seller** -> kitchen KYC form -> admin approval wait.
+  - **Delivery partner** -> rider KYC form -> admin approval wait.
+  - **Admin / Super Admin** -> dashboard directly after Terms acceptance.
+- When an admin publishes a **new T&C version**, all users of that audience must accept it again
+  on next login/refresh.
 
 ## 2. Backend changes
 
 ### Database (`packages/database/prisma/schema.prisma`)
 
-- Naya enum: `TermsAudience { CUSTOMER SELLER DELIVERY_PARTNER ADMIN }`
-- Naya model `LegalDocument` (`legal_documents`):
-  - `id`, `audience`, `version`, `title`, `summary`, `content`, `isActive`,
-    `effectiveAt`, `publishedById`, timestamps
-  - `@@unique([audience, version])`
-- Naya model `TermsAcceptance` (`terms_acceptances`):
-  - `id`, `userId`, `documentId`, `audience`, `version`, `acceptedAt`,
-    `ipAddress`, `userAgent`
-  - `@@unique([userId, audience, version])`
-- `CustomerProfile.profileCompletedAt DateTime?` — customer profile step complete
-  hone par set hota hai.
+- New enum: `TermsAudience { CUSTOMER SELLER DELIVERY_PARTNER ADMIN }`
+- New model `LegalDocument` (`legal_documents`):
+  `id`, `audience`, `version`, `title`, `summary`, `content`, `isActive`, `effectiveAt`,
+  `publishedById`, timestamps; `@@unique([audience, version])`
+- New model `TermsAcceptance` (`terms_acceptances`):
+  `id`, `userId`, `documentId`, `audience`, `version`, `acceptedAt`, `ipAddress`, `userAgent`;
+  `@@unique([userId, audience, version])`
+- `CustomerProfile.profileCompletedAt DateTime?` - set when customer profile onboarding completes.
 
 ### Shared types (`packages/shared-types/src/legal.ts`)
 
-- Zod schemas: `publishLegalDocumentSchema`, `acceptTermsSchema`,
-  `adminLegalListQuerySchema`, `legalAudienceParamSchema`, `upsertCustomerProfileSchema`, etc.
+- Zod schemas: `publishLegalDocumentSchema`, `acceptTermsSchema`, `adminLegalListQuerySchema`,
+  `legalAudienceParamSchema`, `upsertCustomerProfileSchema`, etc.
 - Constants: `TERMS_AUDIENCES`, `TERMS_AUDIENCE_LABELS`, `CUSTOMER_DIETARY_PREFERENCES`,
   `CUSTOMER_GENDERS`, `termsAudienceForRole(role)`.
-- `AuthSessionResponse.nextStep` union mein `ACCEPT_TERMS` aur
-  `COMPLETE_CUSTOMER_PROFILE` add hua.
+- `AuthSessionResponse.nextStep` includes `ACCEPT_TERMS` and `COMPLETE_CUSTOMER_PROFILE`.
 
 ### auth-service
 
-- `src/legal/legal.defaults.ts` — har audience ke liye default Hinglish T&C
-  markdown content (`ensureDefaults()` app start par create karta hai).
+- `src/legal/legal.defaults.ts` - default English T&C markdown content per audience;
+  `ensureDefaults()` creates them at startup.
 - `src/legal/legal.service.ts`
   - `termsStatus(userId)` / `getTermsForUser(userId, audience)`
-  - `acceptTerms(userId, input, meta)` — version mismatch par
-    `TERMS_VERSION_CHANGED` error; audience role se match hona zaroori.
-  - `publishDocument(adminId, input)` — transaction mein purana active doc
-    deactivate + `version = max + 1` naya doc create.
-  - `activateDocument(documentId)` — rollback / kisi purane version ko wapas active karna.
+  - `acceptTerms(userId, input, meta)` - version mismatch returns `TERMS_VERSION_CHANGED`;
+    audience must match the user's role.
+  - `publishDocument(adminId, input)` - deactivates the old active document and creates a new
+    version (`max + 1`) in a transaction.
+  - `activateDocument(documentId)` - rollback/reactivate an older version.
 - Endpoints:
-  - `GET /legal/terms/:audience` — logged-in user apne audience ka active doc +
-    `accepted / acceptedVersion / acceptedAt / needsAcceptance`.
-  - `POST /legal/terms/accept` — `{ audience, version }`, IP + user-agent store karta hai.
-  - `PUT /auth/customer/profile` — customer profile complete karta hai
-    (`profileCompletedAt` set).
-  - Admin:
-    - `GET /admin/legal-documents?audience=CUSTOMER` — history + acceptance counts.
-    - `POST /admin/legal-documents` — naya version publish.
-    - `POST /admin/legal-documents/:documentId/activate` — version activate.
-    - `GET /admin/legal-documents/audiences` — audiences + labels.
-- `auth.service.ts`: `nextStepFor()` async ho gaya, order:
-  `VERIFY_MOBILE → VERIFY_EMAIL → ACCEPT_TERMS → role logic`. `getMe` response
-  mein `terms` block bhi aata hai.
+  - `GET /legal/terms/:audience` - active document plus `accepted`, `acceptedVersion`,
+    `acceptedAt`, `needsAcceptance` for the logged-in user.
+  - `POST /legal/terms/accept` - `{ audience, version }`; stores IP and user agent.
+  - `PUT /auth/customer/profile` - completes customer profile (`profileCompletedAt` set).
+  - Admin legal endpoints:
+    - `GET /admin/legal-documents?audience=CUSTOMER` - history and acceptance counts.
+    - `POST /admin/legal-documents` - publish a new version.
+    - `POST /admin/legal-documents/:documentId/activate` - activate a version.
+    - `GET /admin/legal-documents/audiences` - audiences and labels.
+- `auth.service.ts`: `nextStepFor()` is async and follows
+  `VERIFY_MOBILE -> VERIFY_EMAIL -> ACCEPT_TERMS -> role logic`. `getMe` includes a `terms` block.
+
+### Admin user and operation endpoints (auth-service)
+
+- Users: `GET /admin/users`, `POST /admin/users` (create any role except `SUPER_ADMIN`),
+  `PATCH /admin/users/:userId`, `POST /admin/users/:userId/reset-password`.
+- Sellers: `GET /admin/sellers`, `POST /admin/sellers/:sellerId/decision`
+  (`APPROVE`, `REJECT`, `SUSPEND`, `REINSTATE`),
+  `PATCH /admin/sellers/:sellerId/kitchen-status` (`{ kitchenStatus: 'ONLINE' | 'OFFLINE' }`;
+  only approved kitchens can go online).
+- Delivery partners: `GET /admin/deliveries`,
+  `POST /admin/deliveries/:deliveryProfileId/decision`,
+  `PATCH /admin/deliveries/:deliveryProfileId/online-status` (`{ isOnline: boolean }`; only approved
+  riders can go online).
+
+### order-service admin endpoints
+
+- `GET /admin/orders`, `GET /admin/orders/:orderId`,
+  `POST /admin/orders/:orderId/status` (state-machine validated with reason requirements),
+  `POST /admin/orders/:orderId/assign-rider` (admin can assign an approved rider).
+- `GET /admin/dishes`, `POST /admin/dishes/:dishId/decision`,
+  `GET /admin/analytics/overview`, `GET /admin/riders/nearby`.
+
+### payment-coupon-service admin endpoints
+
+- Coupons CRUD, payout decision, platform settings (`PUT /admin/settings/:key`).
 
 ### api-gateway
 
-Naye routes `services/api-gateway/src/routes.ts` mein add hue:
-`PUT /auth/customer/profile`, `GET /legal/terms/:audience`,
-`POST /legal/terms/accept`, aur sabhi `/admin/legal-documents*` routes
-(`ADMIN`/`SUPER_ADMIN` only).
-
----
+Routes in `services/api-gateway/src/routes.ts` include `PUT /auth/customer/profile`,
+`GET /legal/terms/:audience`, `POST /legal/terms/accept`, all `/admin/legal-documents*` routes, and
+the admin user/seller/delivery/order/coupon/payout/settings routes (`ADMIN`/`SUPER_ADMIN` only).
 
 ## 3. Shared Web Kit (`packages/web-kit`)
 
-- `src/terms.tsx` — shared `<TermsAcceptance audience="..." onDone={...} />`
-  component: active T&C fetch karta hai, markdown/plain content dikhata hai,
-  checkbox ke baad `POST /legal/terms/accept` karta hai, `refreshMe()` call
-  karta hai aur next step callback deta hai.
-- `format.ts`:
-  - `nextStepLabel` mein `ACCEPT_TERMS` + `COMPLETE_CUSTOMER_PROFILE` labels.
-  - `postAuthPath(step, identifier?)` — `VERIFY_*` → `/verify?step=...`,
-    `ACCEPT_TERMS` → `/terms`, warna `/dashboard`.
-- `auth.tsx`: `MeResponse.terms` typed.
-
----
+- `src/terms.tsx` - shared `<TermsAcceptance audience="..." onDone={...} />`: fetches the active
+  T&C, renders content, posts acceptance after the checkbox, calls `refreshMe()` and passes the
+  next step to the callback.
+- `format.ts`: `nextStepLabel` labels for `ACCEPT_TERMS` and `COMPLETE_CUSTOMER_PROFILE`;
+  `postAuthPath(step, identifier?)` maps `VERIFY_*` -> `/verify?step=...`, `ACCEPT_TERMS` ->
+  `/terms`, otherwise `/dashboard`.
+- `auth.tsx`: typed `MeResponse.terms`.
 
 ## 4. Web Apps
 
 ### customer-web (port 3000)
 
-- `/terms` page — customer T&C acceptance gate.
-- `/dashboard` — agar `nextStep === 'ACCEPT_TERMS'` ho to `/terms` par redirect;
-  agar `COMPLETE_CUSTOMER_PROFILE` ho to `<CustomerOnboarding />` dikhata hai
-  (naam, dietary preference, optional gender/DOB, language). Submit →
-  `PUT /auth/customer/profile` → dashboard tabs.
-- `/login` + `/verify` ab `postAuthPath()` use karte hain.
+- `/terms` - customer T&C acceptance gate.
+- `/dashboard` - redirects to `/terms` when `nextStep === 'ACCEPT_TERMS'`; shows
+  `<CustomerOnboarding />` when `COMPLETE_CUSTOMER_PROFILE` (name, dietary preference, optional
+  gender/DOB, language). Submit -> `PUT /auth/customer/profile` -> dashboard tabs.
+- `/login` and `/verify` use `postAuthPath()`.
 
 ### seller-web (port 3001)
 
-- `/terms` page — seller T&C gate (shared component).
-- `/dashboard` — `ACCEPT_TERMS` par `/terms` redirect; Terms ke baad existing
-  KYC / kitchen dashboard flow.
-- `/login` + `/verify` `postAuthPath()` use karte hain.
+- `/terms` - seller T&C gate (shared component).
+- `/dashboard` - `/terms` redirect on `ACCEPT_TERMS`; after Terms, existing KYC/kitchen dashboard flow.
+- `/login` and `/verify` use `postAuthPath()`.
 
-### admin-web (port 3002) — naya app
+### delivery-web (port 3003)
 
-Master dashboard with tabs:
+- Same auth/T&C flow for `DELIVERY_PARTNER`, rider KYC form with live camera photos
+  (`RIDER_PROFILE`, `RIDER_LICENSE`, `RIDER_GOVT_ID`), dashboard with online toggle, location
+  pings, available/active/history orders, delivery OTP completion.
 
-| Tab | Kya karta hai |
+### admin-web (port 3002)
+
+Master dashboard tabs:
+
+| Tab | Function |
 | --- | --- |
 | **Overview** | Orders, revenue, commission, AOV, pending approvals, users, 7-day chart |
-| **Terms & Conditions** | Har audience (Customer / Seller / Delivery Partner / Admin) ka active T&C edit karein, **Publish new version**, version history dekhein aur purana version **Activate** (rollback) karein |
-| **Users** | Sabhi roles search/filter, suspend/activate, admin password reset |
-| **Sellers / Kitchens** | KYC queue, approve / reject / suspend / reinstate (reason ke saath) |
-| **Delivery partners** | Rider KYC queue, approve / reject / suspend / reinstate |
+| **Terms & Conditions** | Edit active T&C per audience, **Publish new version**, view version history, **Activate** old version (rollback) |
+| **Users** | Search/filter all roles, suspend/activate, reset password, add/edit any user |
+| **Sellers / Kitchens** | KYC queue, approve/reject/suspend/reinstate with reason, switch kitchen online/offline |
+| **Delivery partners** | Rider KYC queue, approve/reject/suspend/reinstate, switch rider online/offline |
 | **Dishes** | Dish approval queue, reject reason, out-of-stock, archive |
-| **Orders** | Sabhi orders filter/search, support se confirm/cancel/deliver/refund |
-| **Coupons** | Platform coupons create, activate/deactivate, delete |
-| **Payouts** | Seller/rider payout requests approve / reject / mark paid (UTR) |
-| **Platform settings** | commission %, delivery fee slabs, COD on/off + disabled pincodes, rider base fee, seller response timeout, support phone |
+| **Orders** | Filter/search all orders, support status transitions with reason, assign rider, cancel order |
+| **Coupons** | Create/activate/deactivate/delete platform coupons |
+| **Payouts** | Approve/reject/mark paid (UTR) seller/rider payout requests |
+| **Platform settings** | Commission %, delivery fee slabs, COD on/off + disabled pincodes, rider base fee, seller response timeout, support phone |
 
-Admin auth flow bhi same hai: `/login` → `/verify` (agar pending) → `/terms`
-(admin T&C accept) → `/dashboard`.
+Admin auth flow: `/login` -> `/verify` (if pending) -> `/terms` -> `/dashboard`.
 
----
-
-## 5. Admin Account Seed
-
-Admin panel mein login karne ke liye ek ADMIN user seed karein:
+## 5. Admin account seed
 
 ```powershell
-# root .env mein chahiye (optional, defaults neeche diye hain):
-# ADMIN_EMAIL=admin@gharkakhana.local
-# ADMIN_PHONE=9000000001
-# ADMIN_PASSWORD=Admin@12345
-# ADMIN_NAME=Ghar Ka Khana Admin
+# Root .env values used by the seed script:
+# SUPER_ADMIN_EMAIL=admin@gharkakhana.local
+# SUPER_ADMIN_PHONE=9999999999
+# SUPER_ADMIN_PASSWORD=<strong password>
+# SUPER_ADMIN_NAME=Ghar Ka Khana Admin
 
 pnpm seed:admin
 ```
 
-Script: `services/auth-service/src/scripts/seed-admin.ts` — user create ya update
-karta hai `role: ADMIN`, `status: ACTIVE`, verified email/phone aur bcrypt password
-hash ke saath. Ye idempotent hai (dobara chalane par password update kar deta hai).
+`services/auth-service/src/scripts/seed-admin.ts` creates or updates a user with `role: ADMIN`,
+`status: ACTIVE`, verified email/phone and bcrypt password hash. It is idempotent.
 
-Default login:
-- URL: `http://localhost:3002/login`
-- Email: `admin@gharkakhana.local`
-- Mobile: `9000000001`
-- Password: `Admin@12345`
-
----
-
-## 6. Database Apply Karna (zaroori)
-
-Schema mein naye models add hue hain, isliye DB par apply karein:
+## 6. Database apply
 
 ```powershell
 pnpm install
 pnpm --filter @ghar-ka-khana/database build
-pnpm db:push        # dev / Supabase ke liye
-pnpm db:geo         # PostGIS triggers + indexes
-pnpm seed:admin
+pnpm db:apply
+pnpm legal:sync
 ```
 
-Production ke liye `prisma migrate dev --name phase4_terms_and_admin` se migration
-banayein aur deploy par `pnpm db:migrate:deploy && pnpm db:geo` chalayein.
+For production, generate migrations with `prisma migrate dev` and deploy with
+`pnpm db:migrate:deploy && pnpm db:geo`.
 
----
-
-## 7. Run Commands
+## 7. Run commands
 
 ```powershell
-# 1) Saare backend services (root se)
+# 1) All backend services (from repo root)
 pnpm dev
 
-# 2) Web apps (alag terminals)
+# 2) Web apps (separate terminals)
 pnpm --filter @ghar-ka-khana/customer-web dev   # http://localhost:3000
 pnpm --filter @ghar-ka-khana/seller-web dev     # http://localhost:3001
 pnpm --filter @ghar-ka-khana/admin-web dev      # http://localhost:3002
+pnpm --filter @ghar-ka-khana/delivery-web dev   # http://localhost:3003
 ```
 
-> Web apps `/api/*` ko Next.js rewrite ke through API gateway
-> (`API_GATEWAY_URL`, default `http://127.0.0.1:8080`) par bhejte hain, isliye
-> HTTP-only auth cookies same-origin rehti hain.
-> `.env` / `apps/*/.env.local` mein `API_GATEWAY_URL` aur
-> `NEXT_PUBLIC_GATEWAY_URL` set karein.
+Web apps proxy `/api/*` through Next.js rewrite to the API gateway (`API_GATEWAY_URL`, default
+`http://127.0.0.1:8080`) so HTTP-only auth cookies remain same-origin. Set `API_GATEWAY_URL` and
+`NEXT_PUBLIC_GATEWAY_URL` in `.env` or `apps/*/.env.local` as needed.
 
----
+## 8. Verification
 
-## 8. Phase 4 Verification
+- Per-package typechecks pass for all workspace packages.
+- Production builds pass for customer-web, seller-web, admin-web and delivery-web.
+- Admin login and the admin create/update user flow were verified end-to-end.
 
-- `pnpm turbo typecheck` → **17/17 successful**
-- `pnpm --filter @ghar-ka-khana/customer-web build` → ✅ 10 routes
-- `pnpm --filter @ghar-ka-khana/seller-web build` → ✅ 10 routes
-- `pnpm --filter @ghar-ka-khana/admin-web build` → ✅ 9 routes
+## 9. Next (Phase 5)
 
----
-
-## 9. Aage Kya (Phase 5)
-
-- Mobile app (`feat/mobile-app`, Expo + Expo Router): role-based Customer /
-  Seller / Delivery UI.
-- Mobile mein bhi T&C gate (`ACCEPT_TERMS`) + customer profile step + rider KYC
-  form (delivery-boy T&C already backend/admin se ready hai).
-- Live camera capture only (no gallery) mobile mein.
+- Mobile app in `apps/mobile` (Expo + Expo Router): role-based Customer / Seller / Delivery UI.
+- T&C gate (`ACCEPT_TERMS`) + customer profile step + rider KYC in mobile.
+- Live camera capture only (no gallery) in mobile, GPS permissions, realtime tracking and calling.

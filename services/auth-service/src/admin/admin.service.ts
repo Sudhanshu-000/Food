@@ -354,6 +354,32 @@ export class AdminService {
     return sanitizeSellerProfile(updated);
   }
 
+  async setSellerKitchenStatus(sellerId: string, kitchenStatus: 'ONLINE' | 'OFFLINE') {
+    const seller = await this.prisma.sellerProfile.findUnique({
+      where: { id: sellerId },
+      select: { id: true, approvalStatus: true, kitchenName: true, userId: true },
+    });
+    if (!seller) throw ApiException.notFound('NOT_FOUND', 'Seller profile not found');
+    if (kitchenStatus === 'ONLINE' && seller.approvalStatus !== 'APPROVED') {
+      throw ApiException.badRequest('VALIDATION_ERROR', 'Only an approved kitchen can be switched online');
+    }
+    const updated = await this.prisma.sellerProfile.update({
+      where: { id: sellerId },
+      data: { kitchenStatus },
+    });
+    await sendNotification(this.prisma, {
+      userId: seller.userId,
+      type: 'ACCOUNT',
+      title: kitchenStatus === 'ONLINE' ? 'Kitchen switched online by support' : 'Kitchen switched offline by support',
+      body:
+        kitchenStatus === 'ONLINE'
+          ? `${seller.kitchenName} is now online and accepting orders.`
+          : `${seller.kitchenName} has been switched offline by support.`,
+      data: { kitchenStatus, sellerId },
+    });
+    return sanitizeSellerProfile(updated);
+  }
+
   async decideDelivery(adminId: string, deliveryProfileId: string, input: AdminSellerDecisionInput) {
     const profile = await this.prisma.deliveryProfile.findUnique({
       where: { id: deliveryProfileId },
@@ -422,6 +448,31 @@ export class AdminService {
       data: { decision: input.decision, deliveryProfileId },
     });
 
+    return sanitizeDeliveryProfile(updated);
+  }
+
+  async setDeliveryOnlineStatus(deliveryProfileId: string, isOnline: boolean) {
+    const profile = await this.prisma.deliveryProfile.findUnique({
+      where: { id: deliveryProfileId },
+      select: { id: true, approvalStatus: true, userId: true },
+    });
+    if (!profile) throw ApiException.notFound('NOT_FOUND', 'Delivery profile not found');
+    if (isOnline && profile.approvalStatus !== 'APPROVED') {
+      throw ApiException.badRequest('VALIDATION_ERROR', 'Only an approved delivery partner can be switched online');
+    }
+    const updated = await this.prisma.deliveryProfile.update({
+      where: { id: deliveryProfileId },
+      data: { isOnline, lastLocationAt: new Date() },
+    });
+    await sendNotification(this.prisma, {
+      userId: profile.userId,
+      type: 'ACCOUNT',
+      title: isOnline ? 'Delivery status set online by support' : 'Delivery status set offline by support',
+      body: isOnline
+        ? 'Support has marked you online. Refresh the app to see available deliveries.'
+        : 'Support has marked you offline. Contact support if this was unexpected.',
+      data: { isOnline, deliveryProfileId },
+    });
     return sanitizeDeliveryProfile(updated);
   }
 }

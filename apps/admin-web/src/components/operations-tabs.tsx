@@ -76,8 +76,23 @@ const ORDER_STATUSES = [
 
 const TERMINAL = ['DELIVERED', 'CANCELLED_BY_CUSTOMER', 'CANCELLED_BY_SELLER', 'CANCELLED_BY_ADMIN', 'SELLER_REJECTED', 'REFUNDED', 'FAILED'];
 
+const NEXT_ORDER_STATUSES: Record<string, string[]> = {
+  PENDING_SELLER_APPROVAL: ['CONFIRMED', 'SELLER_REJECTED', 'CANCELLED_BY_CUSTOMER', 'FAILED'],
+  CONFIRMED: ['PREPARING', 'CANCELLED_BY_CUSTOMER', 'CANCELLED_BY_SELLER'],
+  PREPARING: ['READY_FOR_PICKUP', 'CANCELLED_BY_SELLER', 'CANCELLED_BY_CUSTOMER'],
+  READY_FOR_PICKUP: ['RIDER_ASSIGNED'],
+  RIDER_ASSIGNED: ['PICKED_UP', 'READY_FOR_PICKUP'],
+  PICKED_UP: ['OUT_FOR_DELIVERY', 'DELIVERED'],
+  OUT_FOR_DELIVERY: ['DELIVERED'],
+  SELLER_REJECTED: ['REFUNDED'],
+  CANCELLED_BY_CUSTOMER: ['REFUNDED'],
+  CANCELLED_BY_SELLER: ['REFUNDED'],
+  CANCELLED_BY_ADMIN: ['REFUNDED'],
+};
+
 export function OrdersTab() {
   const [data, setData] = useState<Paginated<AnyRecord> | null>(null);
+  const [riders, setRiders] = useState<AnyRecord[]>([]);
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
@@ -105,6 +120,39 @@ export function OrdersTab() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const result = await api.get<Paginated<AnyRecord>>('/admin/deliveries?approvalStatus=APPROVED&limit=100');
+        if (active) setRiders(result.items ?? []);
+      } catch {
+        if (active) setRiders([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const assignRider = async (row: AnyRecord, deliveryProfileId: string) => {
+    const rider = riders.find((item) => item.id === deliveryProfileId);
+    const label = rider?.user?.name ?? rider?.user?.phone ?? 'selected rider';
+    if (!window.confirm(`Assign ${label} to order ${row.orderNumber}?`)) return;
+    setBusyId(row.id);
+    setError(null);
+    setInfo(null);
+    try {
+      await api.post(`/admin/orders/${row.id}/assign-rider`, { deliveryProfileId });
+      setInfo(`Order ${row.orderNumber} assigned to ${label}.`);
+      await load();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const updateStatus = async (row: AnyRecord, nextStatus: string, note?: string) => {
     if (!window.confirm(`Mark order ${row.orderNumber} as ${orderStatusLabel(nextStatus)}?`)) return;
@@ -163,7 +211,7 @@ export function OrdersTab() {
           </Select>
           <Input
             className="w-56 flex-1"
-            placeholder="Order number, customer, phone ya kitchen"
+            placeholder="Order number, customer, phone, or kitchen"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -224,7 +272,58 @@ export function OrdersTab() {
                     </div>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-stone-100 pt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3">
+                    {['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'RIDER_ASSIGNED'].includes(row.status) && (
+                      <Select
+                        className="w-56"
+                        value=""
+                        disabled={busyId === row.id || riders.length === 0}
+                        onChange={(event) => {
+                          const selected = event.target.value;
+                          if (selected) void assignRider(row, selected);
+                        }}
+                      >
+                        <option value="">{riders.length === 0 ? 'No approved riders' : 'Assign rider...'}</option>
+                        {riders.map((rider) => (
+                          <option key={String(rider.id)} value={String(rider.id)}>
+                            {rider.user?.name ?? rider.user?.phone ?? 'Rider'} ({rider.isOnline ? 'online' : 'offline'})
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                    {!terminal && (NEXT_ORDER_STATUSES[row.status] ?? []).filter((next) => next !== 'REFUNDED').length > 0 && (
+                      <Select
+                        className="w-52"
+                        value=""
+                        disabled={busyId === row.id}
+                        onChange={(event) => {
+                          const selected = event.target.value;
+                          if (!selected) return;
+                          if (selected.startsWith('CANCELLED')) {
+                            const reason = window.prompt(`Enter a reason for marking order ${row.orderNumber} as ${orderStatusLabel(selected)}:`);
+                            if (!reason || reason.trim().length < 3) return;
+                            void updateStatus(row, selected, reason.trim());
+                            return;
+                          }
+                          if (selected === 'SELLER_REJECTED') {
+                            const reason = window.prompt(`Enter a reason for rejecting order ${row.orderNumber}:`);
+                            if (!reason || reason.trim().length < 3) return;
+                            void updateStatus(row, selected, reason.trim());
+                            return;
+                          }
+                          void updateStatus(row, selected);
+                        }}
+                      >
+                        <option value="">Move order to...</option>
+                        {(NEXT_ORDER_STATUSES[row.status] ?? [])
+                          .filter((next) => next !== 'REFUNDED' && next !== 'CANCELLED_BY_ADMIN')
+                          .map((next) => (
+                            <option key={next} value={next}>
+                              {orderStatusLabel(next)}
+                            </option>
+                          ))}
+                      </Select>
+                    )}
                     {!terminal && (
                       <Button size="sm" variant="danger" loading={busyId === row.id} onClick={() => void cancelOrder(row)}>
                         Cancel order

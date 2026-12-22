@@ -60,8 +60,10 @@ export const ROUTES: RouteDefinition[] = [
   { id: 'admin:user-reset', method: 'POST', pattern: /^\/admin\/users\/[^/]+\/reset-password$/, service: 'auth', roles: ADMIN },
   { id: 'admin:sellers', method: 'GET', pattern: /^\/admin\/sellers$/, service: 'auth', roles: ADMIN },
   { id: 'admin:seller-decision', method: 'POST', pattern: /^\/admin\/sellers\/[^/]+\/decision$/, service: 'auth', roles: ADMIN },
+  { id: 'admin:seller-kitchen-status', method: 'PATCH', pattern: /^\/admin\/sellers\/[^/]+\/kitchen-status$/, service: 'auth', roles: ADMIN },
   { id: 'admin:deliveries', method: 'GET', pattern: /^\/admin\/deliveries$/, service: 'auth', roles: ADMIN },
   { id: 'admin:delivery-decision', method: 'POST', pattern: /^\/admin\/deliveries\/[^/]+\/decision$/, service: 'auth', roles: ADMIN },
+  { id: 'admin:delivery-online-status', method: 'PATCH', pattern: /^\/admin\/deliveries\/[^/]+\/online-status$/, service: 'auth', roles: ADMIN },
 
   // ── Location discovery (public) ────────────────────────────────────────────
   { id: 'location:nearby-sellers', method: 'GET', pattern: /^\/location\/sellers\/nearby$/, service: 'location', public: true },

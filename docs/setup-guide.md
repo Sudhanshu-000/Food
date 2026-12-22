@@ -1,11 +1,9 @@
-# Ghar Ka Khana — Complete Setup, Database, Go-Live & Login/OTP Guide
+# Ghar Ka Khana - Complete Setup, Database, Go-Live and Login/OTP Guide
 
-Yeh guide Hinglish mein hai: (1) Database kaise connect karna hai, (2) live deployment kaise karna hai,
-(3) teeno roles (customer / seller / admin) ka login + OTP kaise kaam karta hai.
+This guide covers: (1) local setup and database connection, (2) production deployment,
+(3) login and OTP behavior for every role, and (4) common problems.
 
----
-
-## 0) One-time local setup
+## 0. One-time local setup
 
 ```powershell
 $git  = "C:\Program Files\Git\cmd\git.exe"
@@ -13,242 +11,247 @@ $pnpm = "$env:APPDATA\npm\pnpm.cmd"
 Set-Location D:\web-and-android-with-ios\ghar-ka-khana
 
 & $pnpm install
-copy .env.example .env
-# .env ko Notepad/VS Code mein khol kar values bharein (neeche list)
+Copy-Item .env.example .env
+# Open .env in Notepad/VS Code and fill the values listed below
 ```
 
-### `.env` mein zaroori values
+### Required `.env` values
 
-| Key | Kya dalna hai |
+| Key | What to put |
 | --- | --- |
-| `DATABASE_URL` | Supabase **pooler (6543)** URL — app runtime isko use karti hai |
-| `DIRECT_URL` | Supabase **direct (5432)** URL — migrations isko use karti hain |
-| `REDIS_URL` | Upstash Redis ka `rediss://...` URL (OTP, sessions, rate limit) |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | 2 alag 64-char random hex strings |
-| `ENCRYPTION_KEY` | 32-byte (64 hex chars) random key — sensitive fields encrypt karta hai |
-| `HASH_PEPPER` | random secret string — OTP hashing ke liye |
-| `INTERNAL_SERVICE_TOKEN` | random long secret — services ke beech internal calls |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary dashboard se (live camera photos) |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Resend se email OTP ke liye |
-| `FIREBASE_CLIENT_SIDE_PHONE_AUTH` | Web ke liye `false`; mobile Firebase Phone Auth ke liye `true` |
-| `OTP_DEV_MODE` | Local dev mein `true` (screen par devOtp dikhega), production mein `false` |
-| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3002` |
-| `COOKIE_DOMAIN` / `COOKIE_SECURE` / `COOKIE_SAME_SITE` | Local: `localhost` / `false` / `lax`; Production: `.yourdomain.com` / `true` / `lax` ya `none` |
+| `DATABASE_URL` | Supabase transaction pooler (port 6543) URL used at runtime |
+| `DIRECT_URL` | Supabase direct/session (port 5432) URL used for migrations |
+| `REDIS_URL` | Upstash Redis `rediss://...` URL (OTP, sessions, rate limits) |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Two different 64-character random hex strings |
+| `ENCRYPTION_KEY` | 32-byte (64 hex chars) random key for encrypting sensitive fields |
+| `HASH_PEPPER` | Random secret string for OTP hashing |
+| `INTERNAL_SERVICE_TOKEN` | Long random secret for internal service-to-service calls |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary dashboard values (live camera photos) |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Resend email OTP configuration |
+| `FIREBASE_CLIENT_SIDE_PHONE_AUTH` | `false` for web; `true` for mobile Firebase Phone Auth |
+| `OTP_DEV_MODE` | `true` locally (shows `devOtp` on screen); `false` in production |
+| `CORS_ORIGINS` | `http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:3003` |
+| `COOKIE_DOMAIN` / `COOKIE_SECURE` / `COOKIE_SAME_SITE` | Local: `localhost` / `false` / `lax`; production: `.yourdomain.com` / `true` / `lax` or `none` |
 
-Random secret generate karne ke liye:
+Generate random secrets:
 
 ```powershell
 node -e "const c=require('crypto'); for (const k of ['JWT_ACCESS_SECRET','JWT_REFRESH_SECRET','ENCRYPTION_KEY','HASH_PEPPER','INTERNAL_SERVICE_TOKEN']) console.log(k+'='+c.randomBytes(32).toString('hex'))"
 ```
 
----
-
-## 1) Database kaise connect hoga?
+## 1. Database connection
 
 ### A. Supabase project + PostGIS
 
-1. https://supabase.com par login → **New project** (region: Mumbai/Singapore, strong DB password).
-2. Supabase Dashboard → **Database → Extensions** → `postgis` search karke **Enable** karein
-   (schema `extensions`).
-   - Ya SQL Editor mein `packages/database/prisma/sql/01_postgis_extension.sql` paste karke Run karein.
-3. Supabase Dashboard → **Project Settings → Database → Connection string → ORMs (Prisma)**:
-   - **Transaction pooler** URL (`...pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&schema=public`)
-     → `.env` ke `DATABASE_URL` mein.
-   - **Direct / Session** URL (`...supabase.com:5432/postgres?schema=public`) → `.env` ke `DIRECT_URL` mein.
-   - Password placeholders replace karein.
+1. Sign in at https://supabase.com and create a **New project** (Mumbai/Singapore region, strong DB password).
+2. Open **Database -> Extensions**, search for `postgis` and enable it (schema `extensions`).
+   Alternatively paste `packages/database/prisma/sql/01_postgis_extension.sql` in the SQL Editor.
+3. Open **Project Settings -> Database -> Connection string -> ORMs (Prisma)**:
+   - **Transaction pooler** (`...pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1`)
+     goes to `DATABASE_URL`.
+   - **Direct / Session** (`...pooler.supabase.com:5432/postgres`) goes to `DIRECT_URL`.
+   - Replace the password placeholder.
+   - Do **not** add `?schema=public` or `&schema=public`; this hides the PostGIS `extensions` schema.
 
-### B. Local PostgreSQL (optional, PostGIS ke saath)
+### B. Local PostgreSQL (optional, with PostGIS)
 
 ```powershell
-# Docker example
 docker run --name gkk-postgres -e POSTGRES_USER=gkk -e POSTGRES_PASSWORD=gkk -e POSTGRES_DB=ghar_ka_khana -p 5432:5432 -d postgis/postgis:16-3.4
 # .env
-# DATABASE_URL="postgresql://gkk:gkk@localhost:5432/ghar_ka_khana?schema=public"
-# DIRECT_URL="postgresql://gkk:gkk@localhost:5432/ghar_ka_khana?schema=public"
+# DATABASE_URL="postgresql://gkk:gkk@localhost:5432/ghar_ka_khana"
+# DIRECT_URL="postgresql://gkk:gkk@localhost:5432/ghar_ka_khana"
 ```
 
-### C. Schema + PostGIS triggers apply karna
+### C. Apply schema and PostGIS triggers
 
 ```powershell
 $pnpm = "$env:APPDATA\npm\pnpm.cmd"
 Set-Location D:\web-and-android-with-ios\ghar-ka-khana
 
-& $pnpm db:generate
-& $pnpm --filter @ghar-ka-khana/database db:push   # tables/enums banata hai (first-time)
-& $pnpm db:geo                                     # PostGIS extension + geo triggers/functions/indexes
+& $pnpm db:apply
 ```
 
-Production ke liye migrations use karein:
+Or run the individual steps:
 
 ```powershell
-# Ek baar local par migration files generate karein aur git mein commit karein
+& $pnpm db:postgis    # Enable PostGIS extension
+& $pnpm db:push       # Push Prisma schema (first-time tables/enums)
+& $pnpm db:geo        # PostGIS triggers, functions and indexes
+& $pnpm seed:admin    # Create/update the admin user
+& $pnpm db:verify     # Verify connection, tables, PostGIS and admin
+```
+
+For production migrations:
+
+```powershell
+# Once locally
 & $pnpm --filter @ghar-ka-khana/database exec dotenv -e ../../.env -- prisma migrate dev --name init
-# Deploy par:
+# On deploy
 & $pnpm db:migrate:deploy
 & $pnpm db:geo
 ```
 
-> `.env` root mein hi rakhein; `packages/database` scripts `dotenv -e ../../.env` khud load karte hain.
+Keep `.env` in the repo root; database scripts load `../../.env` automatically.
 
 ### D. Upstash Redis
 
-1. https://console.upstash.com → **Create Database** (region closest to Supabase).
-2. Redis Connect section se **TCP URL (`rediss://...`)** copy karke `REDIS_URL` mein daalein.
-3. REST URL/token `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` mein (optional for current services).
+1. Create a free database at https://console.upstash.com in the region closest to Supabase.
+2. From **Connect**, copy the **TCP URL (`rediss://...`)** into `REDIS_URL`.
+3. Copy the REST URL and token into `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (optional for current services).
 
-### E. Prisma generate dobara
+### E. Regenerate Prisma client
 
-Schema change ke baad: `& $pnpm db:generate`. Services `@prisma/client` generated client use karti hain.
+After schema changes, run `pnpm db:generate`. Backend services use the generated Prisma client.
 
----
-
-## 2) Live (production) kaise jayega?
+## 2. Production deployment
 
 Architecture:
 
 ```
-Web apps (Vercel)  ──HTTPS──▶  api-gateway (Render/Railway/Fly, public 8080)
-                                   │  private network
-          ┌────────────────────────┼─────────────────────────┐
-   auth-service(4001)   location-service(4002)   order-service(4003)
-   payment-coupon-service(4004)                  ui-config-service(4005)
-                                   │
-                    Supabase Postgres+PostGIS · Upstash Redis
+Web apps (Vercel) --HTTPS--> api-gateway (Render/Railway/Fly, public 8080)
+                                  | private network
+        +-------------------------+-------------------------+
+  auth-service(4001)  location-service(4002)  order-service(4003)
+  payment-coupon-service(4004)                 ui-config-service(4005)
+                                  |
+                   Supabase Postgres+PostGIS and Upstash Redis
 ```
 
-### Step 1 — Supabase + Upstash (production) ready karein
+### Step 1 - Prepare Supabase and Upstash for production
 
-- Production project mein PostGIS enable, schema apply: `pnpm db:migrate:deploy` (ya `db:push`) + `pnpm db:geo`.
+- Enable PostGIS on the production project and apply `pnpm db:migrate:deploy` (or `db:push`) plus `pnpm db:geo`.
 
-### Step 2 — Backend services deploy karein (Render / Railway / Fly.io)
+### Step 2 - Deploy backend services (Render / Railway / Fly.io)
 
-Har service ka apna web service banayein:
+Create one web service per service:
 
-- **Build command** (root repo se):
-  ```bash
-  pnpm install --frozen-lockfile && pnpm build
-  ```
-- **Start command** (example):
-  ```bash
-  node services/auth-service/dist/main.js        # auth-service
-  node services/location-service/dist/main.js    # location-service
-  node services/order-service/dist/main.js       # order-service
-  node services/payment-coupon-service/dist/main.js
-  node services/ui-config-service/dist/main.js
-  node services/api-gateway/dist/main.js         # sirf isko PUBLIC karein
-  ```
-- **Ports:** `PORT` env (hosting platform deta hai) ya `.env` ke `*_PORT` values.
-  Gateway public port `8080`; baaki 4001–4005 private/internal network par rakhein.
-- **Env vars** (sab services par same root env values):
+- **Build command** (from repo root): `pnpm install --frozen-lockfile && pnpm build`
+- **Start commands**:
+  - `node services/auth-service/dist/main.js`
+  - `node services/location-service/dist/main.js`
+  - `node services/order-service/dist/main.js`
+  - `node services/payment-coupon-service/dist/main.js`
+  - `node services/ui-config-service/dist/main.js`
+  - `node services/api-gateway/dist/main.js` (public only)
+- **Ports:** platform-provided `PORT` or the `*_PORT` env values. Keep the gateway public on `8080`
+  and the other services on the private network (4001-4005).
+- **Env vars** (same root values on all services):
   - `NODE_ENV=production`
-  - `DATABASE_URL` (pooler), `DIRECT_URL`
-  - `REDIS_URL`
+  - `DATABASE_URL`, `DIRECT_URL`, `REDIS_URL`
   - `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`, `HASH_PEPPER`, `INTERNAL_SERVICE_TOKEN`
-  - Service URLs (private/internal addresses):
-    `AUTH_SERVICE_URL`, `LOCATION_SERVICE_URL`, `ORDER_SERVICE_URL`, `PAYMENT_COUPON_SERVICE_URL`, `UI_CONFIG_SERVICE_URL`
+  - `AUTH_SERVICE_URL`, `LOCATION_SERVICE_URL`, `ORDER_SERVICE_URL`, `PAYMENT_COUPON_SERVICE_URL`, `UI_CONFIG_SERVICE_URL`
   - `API_GATEWAY_PUBLIC_URL=https://api.yourdomain.com`
-  - `CORS_ORIGINS=https://yourdomain.com,https://seller.yourdomain.com,https://admin.yourdomain.com`
+  - `CORS_ORIGINS=https://yourdomain.com,https://seller.yourdomain.com,https://admin.yourdomain.com,https://delivery.yourdomain.com`
   - `COOKIE_DOMAIN=.yourdomain.com`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=lax`
-  - `OTP_DEV_MODE=false`, `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false` (web OTP SMS webhook mode) — mobile app ke liye alag config
-  - `RESEND_API_KEY`, `EMAIL_FROM`, `CLOUDINARY_*`, `RAZORPAY_*`, `GOOGLE_MAPS_*`, `SMS_WEBHOOK_URL`/`SMS_WEBHOOK_TOKEN`
-- **Razorpay webhook**: Razorpay Dashboard → Webhooks → URL `https://api.yourdomain.com/payments/webhook/razorpay`,
-  events payment captured/failed/refund; webhook secret `.env` ke `RAZORPAY_WEBHOOK_SECRET` mein match ho.
-- **Health check**: `GET https://api.yourdomain.com/health`
+  - `OTP_DEV_MODE=false`, `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false` (web OTP webhook mode; configure mobile separately)
+  - `RESEND_API_KEY`, `EMAIL_FROM`, `CLOUDINARY_*`, `RAZORPAY_*`, `GOOGLE_MAPS_*`, `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN`
+- **Razorpay webhook:** set `https://api.yourdomain.com/payments/webhook/razorpay` in the Razorpay
+  dashboard for payment captured/failed/refund events, matching `RAZORPAY_WEBHOOK_SECRET`.
+- **Health check:** `GET https://api.yourdomain.com/health`
 
-### Step 3 — Web apps deploy karein (Vercel)
+### Step 3 - Deploy web apps (Vercel)
 
-Har app ke liye alag Vercel project (repo root = `ghar-ka-khana`):
+Create a separate Vercel project for each app (repo root = `ghar-ka-khana`):
 
 | App | Root directory | Env vars |
 | --- | --- | --- |
 | Customer | `apps/customer-web` | `API_GATEWAY_URL=https://api.yourdomain.com` |
 | Seller | `apps/seller-web` | `API_GATEWAY_URL=https://api.yourdomain.com` |
-| Admin (Phase 4) | `apps/admin-web` | `API_GATEWAY_URL=https://api.yourdomain.com` |
+| Admin | `apps/admin-web` | `API_GATEWAY_URL=https://api.yourdomain.com` |
+| Delivery | `apps/delivery-web` | `API_GATEWAY_URL=https://api.yourdomain.com` |
 
-- Vercel build: Install `pnpm install`, Build `pnpm --filter @ghar-ka-khana/<app> build` (workspace root detection on).
-- Custom domains: `yourdomain.com` (customer), `seller.yourdomain.com`, `admin.yourdomain.com`.
-- `NEXT_PUBLIC_API_BASE_URL` khali chhod dein (default `/api`), kyunki Next rewrite `/api/*` ko gateway par proxy karta hai.
-- `NEXT_PUBLIC_GATEWAY_URL=https://api.yourdomain.com` (future socket realtime ke liye).
-- Cookies cross-subdomain kaam karenge: `COOKIE_DOMAIN=.yourdomain.com` + gateway `CORS_ORIGINS` mein teeno origins.
+- Vercel build: install with `pnpm install`, build with `pnpm --filter @ghar-ka-khana/<app> build`
+  (workspace root detection enabled).
+- Custom domains: `yourdomain.com` (customer), `seller.yourdomain.com`, `admin.yourdomain.com`,
+  `delivery.yourdomain.com`.
+- Leave `NEXT_PUBLIC_API_BASE_URL` empty (default `/api`); Next rewrites `/api/*` to the gateway.
+- Set `NEXT_PUBLIC_GATEWAY_URL=https://api.yourdomain.com` for future realtime socket use.
+- Cookies work across subdomains with `COOKIE_DOMAIN=.yourdomain.com` and all origins in gateway
+  `CORS_ORIGINS`.
 
-### Step 4 — Deploy ke baad checklist
+### Step 4 - Post-deploy checklist
 
-- [ ] `GET https://api.yourdomain.com/health` → 200
-- [ ] Customer web par register → email OTP mail par aaya
-- [ ] Seller web par register → KYC (live camera photos Cloudinary par upload) → admin approval
-- [ ] Admin approve kare (admin dashboard Phase 4 mein; tab tak admin APIs/DB se)
-- [ ] Seller kitchen ONLINE → customer ko 2 KM mein dikhe → order place → Razorpay/COD test
+- [ ] `GET https://api.yourdomain.com/health` returns 200
+- [ ] Customer web registration delivers an email OTP
+- [ ] Seller web registration -> KYC (live camera photos upload to Cloudinary) -> admin approval
+- [ ] Admin approves seller/rider in the admin dashboard
+- [ ] Seller kitchen goes ONLINE -> appears within 2 KM -> customer places order -> Razorpay/COD works
 
----
+## 3. Login and OTP behavior for every role
 
-## 3) Teeno apps/roles mein login + OTP kaise kaam karega?
+The auth flow is shared across roles (`auth-service` + gateway):
 
-Auth flow sab roles ke liye same hai (`auth-service` + gateway):
+**Register -> verify mobile -> verify email -> accept Terms -> role-specific onboarding -> dashboard.**
 
-**Register → mobile verify → email verify → role-specific onboarding → dashboard.**
-Login POST `/auth/login` HTTP-only cookies set karta hai (`gkk_access_token` 15m, `gkk_refresh_token` 30d).
-Refresh automatic rotate hota hai (single-use) aur logout session revoke karta hai.
+`POST /auth/login` sets HTTP-only cookies (`gkk_access_token` for 15 minutes,
+`gkk_refresh_token` for 30 days). Refresh tokens rotate automatically (single use); logout revokes
+the session.
 
 ### Customer (`apps/customer-web`, port 3000)
 
-- `/register` (role `CUSTOMER`) → 2 OTP dispatch: mobile + email.
-- `/verify` → pehle **mobile OTP** (`VERIFY_MOBILE`), phir **email OTP** (`VERIFY_EMAIL`).
-- `/login` → email ya phone + password. Agar verify baaki ho to login error code (`PHONE_NOT_VERIFIED` / `EMAIL_NOT_VERIFIED`)
-  ke saath `/verify` bheja jata hai.
-- `/forgot-password` → email OTP se reset, reset ke baad sab sessions revoke.
+- `/register` (`role: CUSTOMER`) dispatches mobile and email OTPs.
+- `/verify` verifies **mobile OTP** (`VERIFY_MOBILE`) first, then **email OTP** (`VERIFY_EMAIL`).
+- `/login` accepts email or phone + password. Unverified accounts are routed to `/verify` with
+  error codes `PHONE_NOT_VERIFIED` or `EMAIL_NOT_VERIFIED`.
+- `/forgot-password` resets the password using email OTP and revokes existing sessions.
+- After verification, the user accepts Terms and completes the customer profile.
 
 ### Seller (`apps/seller-web`, port 3001)
 
-- `/register` (role `SELLER`) → same mobile + email OTP verification.
-- Verify ke baad `nextStep = COMPLETE_SELLER_PROFILE` → dashboard KYC form dikhata hai.
-- KYC submit → `PENDING` (admin approval wait) → approve hone par `APPROVED` → dishes + kitchen ONLINE →
-  orders accept karna shuru.
+- `/register` (`role: SELLER`) follows the same mobile + email OTP verification.
+- After verification: Terms acceptance -> kitchen KYC form.
+- KYC submission -> `PENDING` admin approval -> `APPROVED` -> add dishes and switch kitchen ONLINE
+  -> accept orders.
 
-### Admin (web-only — `apps/admin-web` Phase 4 mein banega)
+### Delivery partner (`apps/delivery-web`, port 3003)
 
-- Auth APIs bilkul same hain: admin account `role: ADMIN` / `SUPER_ADMIN` ke saath login karega,
-  email + mobile OTP verification same rahega. Admin dashboard `AuthGuard roles={['ADMIN','SUPER_ADMIN']}` use karega.
-- Admin account kaise banega: Phase 4 mein admin seed script/CLI add hoga (ya DB mein user create karke
-  role `ADMIN` set karke `/auth/login` + `/auth/otp/verify`).
-- Tab tak admin actions gateway APIs se ho sakte hain (e.g. `POST /admin/sellers/:sellerId/decision`).
+- `/register` (`role: DELIVERY_PARTNER`) follows the same verification flow.
+- After verification: Terms acceptance -> rider KYC form (profile photo, license, vehicle, payout details).
+- KYC submission -> `PENDING` admin approval -> `APPROVED` -> go ONLINE and accept nearby orders.
 
-### Email OTP kahan aayega? (Resend)
+### Admin (web-only, `apps/admin-web`, port 3002)
 
-- `.env` mein `RESEND_API_KEY=re_...` aur `EMAIL_FROM="Ghar Ka Khana <no-reply@your-verified-domain.com>"`.
-- Resend dashboard mein apna domain verify karein (SPF/DKIM). Test mode mein `EMAIL_FROM` `onboarding@resend.dev`
-  ho sakta hai (sirf apne Resend account ke email par deliver hota hai).
-- Sahi config ke saath email OTP **sach mein mail inbox** par aata hai (`delivered: true`, `devOtp` nahi milta).
-- Agar `RESEND_API_KEY` nahi hai/placeholder hai aur `OTP_DEV_MODE=true` (aur production nahi):
-  backend log mein `[DEV EMAIL] ... otp=123456` aur UI par **devOtp** dikhta hai.
+- Admin accounts use `role: ADMIN` or `SUPER_ADMIN` and the same login/OTP verification.
+- Seed or update the admin user with `pnpm seed:admin` using `SUPER_ADMIN_EMAIL`,
+  `SUPER_ADMIN_PHONE` and `SUPER_ADMIN_PASSWORD` from `.env`.
+- The admin dashboard covers users, sellers/kitchens, delivery partners, dishes, orders, coupons,
+  payouts, platform settings and Terms & Conditions.
 
-### Mobile OTP kahan aayega? (do modes)
+### Where does the email OTP come from? (Resend)
 
-1. **Web / server OTP mode (web apps ke liye recommended):**
+- Set `RESEND_API_KEY=re_...` and `EMAIL_FROM="Ghar Ka Khana <no-reply@your-verified-domain.com>"`.
+- Verify your domain (SPF/DKIM) in Resend. In test mode `EMAIL_FROM` can be `onboarding@resend.dev`
+  (delivers only to the Resend account owner's email).
+- With valid configuration, email OTPs arrive in the inbox (`delivered: true`, no `devOtp`).
+- If `RESEND_API_KEY` is missing/placeholder and `OTP_DEV_MODE=true` (non-production), backend logs
+  show `[DEV EMAIL] ... otp=123456` and the UI shows `devOtp`.
+
+### Where does the mobile OTP come from? (two modes)
+
+1. **Web/server OTP mode (recommended for web apps):**
    - `.env`: `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false`
-   - `SMS_WEBHOOK_URL` set karein (MSG91/Twilio/Gupshup ka apna adapter endpoint jo `{phone, otp, purpose, message}`
-     POST receive kare) + `SMS_WEBHOOK_TOKEN`.
-   - Local dev mein `SMS_WEBHOOK_URL` khali rakhein + `OTP_DEV_MODE=true` → mobile OTP UI par `devOtp` ke roop mein dikhega
-     (backend console log mein bhi).
-2. **Firebase Phone Auth mode (mobile app ke liye):**
-   - `FIREBASE_CLIENT_SIDE_PHONE_AUTH=true` (default)
-   - Mobile app Firebase Phone Auth se ID token leta hai, phir `POST /auth/verify-phone/firebase`.
-   - Web verify page abhi Firebase web phone auth implement nahi karta — isliye web par mode 1 use karein
-     (warna page `requiresFirebase` notice dikhayega).
+   - Configure `SMS_WEBHOOK_URL` (your MSG91/Twilio/Gupshup adapter receiving
+     `{phone, otp, purpose, message}`) plus `SMS_WEBHOOK_TOKEN`.
+   - Locally, leave `SMS_WEBHOOK_URL` empty and set `OTP_DEV_MODE=true`; the mobile OTP appears as
+     `devOtp` in the UI and backend console.
+2. **Firebase Phone Auth mode (for the mobile app):**
+   - `FIREBASE_CLIENT_SIDE_PHONE_AUTH=true`
+   - The mobile app obtains a Firebase Phone Auth ID token and calls `POST /auth/verify-phone/firebase`.
+   - The web verify page does not implement Firebase web phone auth; use mode 1 for web.
 
-**Summary:** local dev mein sabse aasan — `OTP_DEV_MODE=true`, `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false`,
-`RESEND_API_KEY` khali → dono OTP screen par `devOtp` se verify honge. Production mein email Resend se,
-mobile SMS webhook (ya mobile app Firebase) se.
+**Summary for local dev:** `OTP_DEV_MODE=true`, `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false`, empty
+`RESEND_API_KEY`; both OTPs appear on screen as `devOtp`. In production use Resend email OTP and an
+SMS webhook (or Firebase for the mobile app).
 
----
-
-## Common problems
+## 4. Common problems
 
 | Problem | Fix |
 | --- | --- |
-| `git` command not found | Full path use karein: `& "C:\Program Files\Git\cmd\git.exe"` |
-| pnpm command not found | `$pnpm = "$env:APPDATA\npm\pnpm.cmd"; & $pnpm ...` |
-| Live photo upload fail | `CLOUDINARY_*` keys check karein; `npm`/backend `auth-service` restart karein |
-| Email OTP nahi aa raha | `RESEND_API_KEY` + verified `EMAIL_FROM`; dev mein `devOtp` UI/console se dekhein |
-| Mobile OTP nahi aa raha | `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false` + `SMS_WEBHOOK_URL` (prod) ya `OTP_DEV_MODE=true` (dev) |
-| Cookies login ke baad save nahi ho rahe | Gateway `CORS_ORIGINS` mein app origin ho; production mein `COOKIE_SECURE=true`, `COOKIE_DOMAIN=.yourdomain.com` |
-| 2 KM ke bahar kitchen nahi dikh raha | Seller KYC ka lat/lng customer location se 2 KM ke andar hona chahiye; kitchen `ONLINE` + `APPROVED` + dish `APPROVED` |
+| `git` command not found | Use the full path: `& "C:\Program Files\Git\cmd\git.exe"` |
+| `pnpm` command not found | `$pnpm = "$env:APPDATA\npm\pnpm.cmd"; & $pnpm ...` |
+| Live photo upload fails | Check `CLOUDINARY_*` keys and restart `auth-service` |
+| Email OTP not arriving | Verify `RESEND_API_KEY` and `EMAIL_FROM`; for dev use `devOtp` in UI/console |
+| Mobile OTP not arriving | Set `FIREBASE_CLIENT_SIDE_PHONE_AUTH=false` + `SMS_WEBHOOK_URL` (prod) or `OTP_DEV_MODE=true` (dev) |
+| Cookies not saved after login | Add the app origin to gateway `CORS_ORIGINS`; in production set `COOKIE_SECURE=true`, `COOKIE_DOMAIN=.yourdomain.com` |
+| Kitchen outside 2 KM not visible | Seller KYC lat/lng must be within 2 KM of customer location; kitchen must be `ONLINE`, `APPROVED`, with approved dishes |
+| Admin PATCH kitchen/rider status fails | Backend must be rebuilt/restarted; only `APPROVED` sellers/riders can be switched online |
