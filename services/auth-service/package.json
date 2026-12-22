@@ -5,7 +5,7 @@
   "description": "Authentication, verification, profiles, KYC and approvals service",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "dev": "dotenv -e ../../.env -- tsx watch src/main.ts",
+    "dev": "node ../../scripts/dev-service.mjs",
     "start": "dotenv -e ../../.env -- node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "seed:admin": "dotenv -e ../../.env -- tsx src/scripts/seed-admin.ts",

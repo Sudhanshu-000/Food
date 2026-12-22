@@ -5,7 +5,7 @@
   "description": "2 KM hyperlocal discovery, addresses, distance and rider live location",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "dev": "dotenv -e ../../.env -- tsx watch src/main.ts",
+    "dev": "node ../../scripts/dev-service.mjs",
     "start": "dotenv -e ../../.env -- node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "echo \"(location-service) no linter configured\" && exit 0"

@@ -5,7 +5,7 @@
   "description": "Server-driven UI (SDUI) configs for Android, iOS and Web clients",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "dev": "dotenv -e ../../.env -- tsx watch src/main.ts",
+    "dev": "node ../../scripts/dev-service.mjs",
     "start": "dotenv -e ../../.env -- node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "echo \"(ui-config-service) no linter configured\" && exit 0"
