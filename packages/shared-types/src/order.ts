@@ -1,4 +1,4 @@
-import { z } from 'zod';
+﻿import { z } from 'zod';
 import {
   indianMobileSchema,
   isoDateTimeSchema,
@@ -16,7 +16,7 @@ import {
   type UserRole,
 } from './enums';
 
-// ── Regular orders ───────────────────────────────────────────────────────────
+// â”€â”€ Regular orders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export const orderItemInputSchema = z.object({
   dishId: uuidSchema,
@@ -61,6 +61,21 @@ export const cancelOrderSchema = z.object({
 export const assignRiderSchema = z.object({
   deliveryProfileId: uuidSchema,
 });
+export type AssignRiderInput = z.infer<typeof assignRiderSchema>;
+
+export const internalPaymentStatusSchema = z.object({
+  paymentStatus: z.enum([
+    'CREATED',
+    'PENDING',
+    'AUTHORIZED',
+    'CAPTURED',
+    'FAILED',
+    'REFUNDED',
+    'PARTIALLY_REFUNDED',
+    'CANCELLED',
+  ]),
+  razorpayPaymentId: z.string().optional(),
+});
 
 export const rateOrderSchema = z.object({
   sellerRating: z.number().int().min(1).max(5),
@@ -78,7 +93,7 @@ export const orderListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
-// ── Custom meal requests & bidding ───────────────────────────────────────────
+// â”€â”€ Custom meal requests & bidding â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export const createCustomMealRequestSchema = z
   .object({
@@ -106,6 +121,7 @@ export const acceptBidSchema = z.object({
   bidId: uuidSchema,
   paymentMethod: z.enum(PAYMENT_METHODS),
 });
+export type AcceptBidInput = z.infer<typeof acceptBidSchema>;
 
 export const customMealListQuerySchema = z.object({
   status: z.enum(['OPEN', 'BIDDING', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'CANCELLED', 'CONVERTED_TO_ORDER']).optional(),
@@ -113,7 +129,7 @@ export const customMealListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
-// ── Order state machine ──────────────────────────────────────────────────────
+// â”€â”€ Order state machine â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /**
  * Allowed status transitions. Used by order-service to validate every mutation
@@ -177,7 +193,7 @@ export const TERMINAL_ORDER_STATUSES: OrderStatus[] = [
   'FAILED',
 ];
 
-// ── DTOs ─────────────────────────────────────────────────────────────────────
+// â”€â”€ DTOs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 /** Quote / pricing preview returned before checkout. */
 export interface OrderPricingBreakdown {
@@ -288,6 +304,95 @@ export interface DeliveryOrderView {
   createdAt: string;
 }
 
+export const adminOrderListQuerySchema = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  paymentStatus: z
+    .enum(['CREATED', 'PENDING', 'AUTHORIZED', 'CAPTURED', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'CANCELLED'])
+    .optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  from: isoDateTimeSchema.optional(),
+  to: isoDateTimeSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type AdminOrderListQuery = z.infer<typeof adminOrderListQuerySchema>;
+
+export interface CustomMealBidView {
+  id: string;
+  requestId: string;
+  seller: {
+    id: string;
+    kitchenName: string;
+    areaName: string;
+    profilePhotoUrl: string | null;
+    ratingAverage: number;
+    ratingCount: number;
+  };
+  amount: number;
+  prepTimeMinutes: number;
+  message: string | null;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface CustomMealRequestView {
+  id: string;
+  customerId: string;
+  sellerId: string | null;
+  addressId: string | null;
+  title: string;
+  description: string;
+  mealType: string;
+  servings: number;
+  dietaryNotes: string | null;
+  budgetMin: number | null;
+  budgetMax: number | null;
+  requiredBy: string;
+  expiresAt: string;
+  status: string;
+  dropAreaName: string | null;
+  dropCity: string | null;
+  dropPincode: string | null;
+  bidCount?: number;
+  bids?: CustomMealBidView[];
+  orderId?: string | null;
+  createdAt: string;
+}
+
+/** Seller-facing order projection: includes earnings, hides customer exact address. */
+export interface SellerOrderView {
+  id: string;
+  orderNumber: string;
+  type: 'REGULAR' | 'CUSTOM_MEAL';
+  status: OrderStatus;
+  customer: { name: string | null; phone: string | null; areaName: string; city: string };
+  items: Array<{
+    id: string;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    totalPrice: number;
+    isCustomItem: boolean;
+    notes: string | null;
+  }>;
+  pricing: OrderPricingBreakdown;
+  paymentMethod: string;
+  paymentStatus: string;
+  customerNote?: string | null;
+  distanceKm: number | null;
+  estimatedPrepMinutes: number | null;
+  deliveryPartner: { name: string | null; phone: string | null } | null;
+  timestamps: {
+    createdAt: string;
+    acceptedAt: string | null;
+    readyForPickupAt: string | null;
+    pickedUpAt: string | null;
+    deliveredAt: string | null;
+    cancelledAt: string | null;
+  };
+}
+
 export const orderIdParamSchema = z.object({ orderId: uuidSchema });
 export const customMealIdParamSchema = z.object({ requestId: uuidSchema });
 export const bidIdParamSchema = z.object({ bidId: uuidSchema });
@@ -300,3 +405,4 @@ export const deliveryLocationPingSchema = z.object({
   speedKph: z.number().min(0).max(200).optional(),
 });
 export type DeliveryLocationPing = z.infer<typeof deliveryLocationPingSchema>;
+

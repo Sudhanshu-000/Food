@@ -1,0 +1,31 @@
+{
+  "name": "@ghar-ka-khana/order-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dishes catalog, order lifecycle, custom meal bidding, delivery dispatch, ratings and admin analytics",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "dotenv -e ../../.env -- tsx watch src/main.ts",
+    "start": "dotenv -e ../../.env -- node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "echo \"(order-service) no linter configured\" && exit 0"
+  },
+  "dependencies": {
+    "@ghar-ka-khana/database": "workspace:*",
+    "@ghar-ka-khana/service-kit": "workspace:*",
+    "@ghar-ka-khana/shared-types": "workspace:*",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-express": "^11.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "dotenv-cli": "^7.4.4",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.0"
+  }
+}

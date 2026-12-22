@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emailSchema, indianMobileSchema, otpSchema, uuidSchema } from './common';
-import { USER_ROLES } from './enums';
+import { USER_ROLES, USER_STATUSES } from './enums';
 
 /** Password policy: 8–72 chars, upper + lower + digit + special. */
 export const passwordSchema = z
@@ -163,3 +163,87 @@ export const GATEWAY_HEADERS = {
 } as const;
 
 export const userIdParamSchema = z.object({ userId: uuidSchema });
+
+/** After Google sign-in / registration, verify the mobile via Firebase Phone Auth. */
+export const verifyPhoneFirebaseSchema = z.object({
+  idToken: z.string().min(20),
+});
+export type VerifyPhoneFirebaseInput = z.infer<typeof verifyPhoneFirebaseSchema>;
+
+export const updateProfileSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    avatarUrl: z.string().url().optional(),
+  })
+  .strict();
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+
+/** Admin: edit any user's basic profile or status to resolve support issues. */
+export const adminUpdateUserSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80).optional(),
+    email: emailSchema.optional(),
+    phone: indianMobileSchema.optional(),
+    avatarUrl: z.string().url().optional(),
+    status: z.enum(USER_STATUSES).optional(),
+  })
+  .strict();
+export type AdminUpdateUserInput = z.infer<typeof adminUpdateUserSchema>;
+
+export const adminResetPasswordSchema = z.object({ newPassword: passwordSchema });
+
+export const adminUserListQuerySchema = z.object({
+  role: z.enum(USER_ROLES).optional(),
+  status: z.enum(USER_STATUSES).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const approvalQueueQuerySchema = z.object({
+  approvalStatus: z.enum(['PENDING', 'APPROVED', 'REJECTED', 'SUSPENDED']).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export interface AuthSessionPayload {
+  user: AuthenticatedUser;
+  tokens: AuthTokens;
+  /** Refresh token is returned in the body for mobile; web also gets an HTTP-only cookie. */
+  refreshToken: string;
+  nextStep?: AuthSessionResponse['nextStep'];
+}
+
+export interface OtpDispatchResult {
+  channel: OtpChannel;
+  identifierMasked: string;
+  sent: boolean;
+  /** True when the OTP reached the provider (Resend / SMS webhook). */
+  delivered?: boolean;
+  /** True when the client must run Firebase Phone Auth instead of waiting for SMS. */
+  requiresFirebase?: boolean;
+  message?: string;
+  ttlSeconds?: number;
+  resendAfterSeconds?: number;
+  /** Only present in non-production when no provider is configured (dev convenience). */
+  devOtp?: string;
+}
+
+export interface RegisterResponse extends AuthSessionPayload {
+  verification: {
+    email: OtpDispatchResult;
+    mobile: OtpDispatchResult;
+  };
+}
+
+export interface ForgotPasswordResponse {
+  sent: boolean;
+  channel: OtpChannel;
+  message: string;
+  identifierMasked?: string;
+  requiresFirebase?: boolean;
+  ttlSeconds?: number;
+  resendAfterSeconds?: number;
+  devOtp?: string;
+}

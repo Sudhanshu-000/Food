@@ -8,7 +8,7 @@ import {
   pincodeSchema,
   uuidSchema,
 } from './common';
-import { DISH_STATUSES, FOOD_TYPES, KITCHEN_STATUSES, MEAL_TYPES } from './enums';
+import { DISH_STATUSES, FOOD_TYPES, KITCHEN_STATUSES, MEAL_TYPES, VEHICLE_TYPES } from './enums';
 
 /**
  * A live camera capture descriptor. The mobile/web client MUST capture the image
@@ -161,6 +161,45 @@ export const adminDishDecisionSchema = z.object({
 
 export const sellerIdParamSchema = z.object({ sellerId: uuidSchema });
 export const dishIdParamSchema = z.object({ dishId: uuidSchema });
+
+/** Delivery partner onboarding / KYC (after email + mobile verification). */
+export const upsertDeliveryProfileSchema = z.object({
+  profilePhoto: livePhotoSchema,
+  vehicleType: z.enum(VEHICLE_TYPES).default('BIKE'),
+  vehicleNumber: z.string().trim().min(4).max(20).optional(),
+  licenseNumber: z.string().trim().min(5).max(30),
+  licensePhoto: livePhotoSchema,
+  govtIdType: z.enum(['AADHAAR', 'PAN', 'DRIVING_LICENSE', 'VOTER_ID']).optional(),
+  govtIdNumber: z.string().trim().min(6).max(20).optional(),
+  govtIdPhoto: livePhotoSchema.optional(),
+  /** Payout details — encrypted at rest by auth-service. */
+  upiId: z
+    .string()
+    .trim()
+    .regex(/^[\w.\-]{2,256}@[a-zA-Z]{2,64}$/, 'Enter a valid UPI ID')
+    .optional(),
+  bankAccountNumber: z.string().trim().regex(/^\d{9,18}$/).optional(),
+  bankIfsc: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'Enter a valid IFSC code')
+    .optional(),
+});
+export type UpsertDeliveryProfileInput = z.infer<typeof upsertDeliveryProfileSchema>;
+
+export const toggleRiderStatusSchema = z.object({ isOnline: z.boolean() });
+export type ToggleRiderStatusInput = z.infer<typeof toggleRiderStatusSchema>;
+
+export const adminDishListQuerySchema = z.object({
+  status: z.enum(DISH_STATUSES).optional(),
+  sellerId: uuidSchema.optional(),
+  category: z.string().trim().min(1).max(50).optional(),
+  search: z.string().trim().min(1).max(100).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type AdminDishListQuery = z.infer<typeof adminDishListQuerySchema>;
 
 /** Public seller card returned to customers (no exact address / no coordinates). */
 export interface PublicSellerCard {

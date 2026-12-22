@@ -2,6 +2,7 @@ export * from './enums';
 export * from './common';
 export * from './auth';
 export * from './seller';
+export * from './location';
 export * from './order';
 export * from './payment';
 export * from './coupon';
