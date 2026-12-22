@@ -1,0 +1,1051 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Ghar Ka Khana — Prisma schema
+// PostgreSQL 15+ (Supabase) + PostGIS · 2 KM hyperlocal discovery
+// ─────────────────────────────────────────────────────────────────────────────
+// Conventions
+//  • All primary keys are UUIDs.
+//  • All money columns are Decimal(12,2) in INR unless stated otherwise.
+//  • Geo columns use the PostGIS `geography(Point, 4326)` type via Prisma
+//    `Unsupported(...)`. Prisma cannot write them directly, so they are kept in
+//    sync by Postgres triggers defined in prisma/sql/02_geo_triggers_and_indexes.sql
+//    (ST_SetSRID(ST_MakePoint(lng, lat), 4326)::geography) and queried with
+//    ST_DWithin / ST_Distance through helpers in packages/database/src/geo.ts.
+//  • ADDRESS PRIVACY: SellerProfile.address* / location and Order.pickup* are
+//    PRIVATE. Customer-facing queries MUST NOT select them (use geo.ts
+//    projections which expose only distance + areaName).
+//  • Sensitive identifiers (*Encrypted) are AES-256-GCM ciphertexts produced by
+//    the auth-service encryption utility, never plaintext.
+// ─────────────────────────────────────────────────────────────────────────────
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [postgis(schema: "extensions")]
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  CUSTOMER
+  SELLER
+  DELIVERY_PARTNER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  PENDING_APPROVAL
+  SUSPENDED
+  REJECTED
+  DELETED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum KitchenStatus {
+  ONLINE
+  OFFLINE
+}
+
+enum FoodType {
+  VEG
+  NON_VEG
+  EGG
+  VEGAN
+}
+
+enum DishStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  OUT_OF_STOCK
+  ARCHIVED
+}
+
+enum OrderType {
+  REGULAR
+  CUSTOM_MEAL
+}
+
+enum OrderStatus {
+  PENDING_SELLER_APPROVAL
+  SELLER_REJECTED
+  CONFIRMED
+  PREPARING
+  READY_FOR_PICKUP
+  RIDER_ASSIGNED
+  PICKED_UP
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED_BY_CUSTOMER
+  CANCELLED_BY_SELLER
+  CANCELLED_BY_ADMIN
+  REFUNDED
+  FAILED
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  COD
+  WALLET
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CANCELLED
+}
+
+enum TransactionType {
+  PAYMENT
+  REFUND
+  WALLET_TOPUP
+  CASHBACK
+  PAYOUT
+  ADJUSTMENT
+}
+
+enum LedgerType {
+  CREDIT
+  DEBIT
+}
+
+enum LedgerCategory {
+  ORDER_PAYMENT
+  ORDER_REFUND
+  CASHBACK
+  SELLER_EARNING
+  RIDER_EARNING
+  COMMISSION
+  PAYOUT
+  TOPUP
+  ADJUSTMENT
+  CANCELLATION_FEE
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FLAT
+}
+
+enum CouponScope {
+  PLATFORM
+  SELLER
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACKS
+  OTHER
+}
+
+enum CustomMealStatus {
+  OPEN
+  BIDDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CANCELLED
+  CONVERTED_TO_ORDER
+}
+
+enum BidStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum PayoutStatus {
+  PENDING
+  PROCESSING
+  PAID
+  REJECTED
+  FAILED
+}
+
+enum PayoutMethod {
+  UPI
+  BANK_TRANSFER
+}
+
+enum VehicleType {
+  BICYCLE
+  BIKE
+  SCOOTER
+  EV
+  CAR
+  ON_FOOT
+}
+
+enum UIPlatform {
+  ANDROID
+  IOS
+  WEB
+}
+
+enum NotificationType {
+  ORDER_UPDATE
+  PAYMENT
+  PROMO
+  ACCOUNT
+  SYSTEM
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// IDENTITY & ACCESS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model User {
+  id       String   @id @default(uuid()) @db.Uuid
+  role     UserRole @default(CUSTOMER)
+  name     String?
+  email    String?  @unique
+  phone    String?  @unique
+  googleId String?  @unique
+
+  emailVerifiedAt DateTime?
+  phoneVerifiedAt DateTime?
+
+  passwordHash String?
+  avatarUrl    String?
+
+  status UserStatus @default(PENDING_VERIFICATION)
+
+  fcmToken           String?
+  lastLoginAt        DateTime?
+  lastKnownLatitude  Float?
+  lastKnownLongitude Float?
+
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  customerProfile     CustomerProfile? @relation("CustomerProfileUser")
+  sellerProfile       SellerProfile?   @relation("SellerProfileUser")
+  deliveryProfile     DeliveryProfile? @relation("DeliveryProfileUser")
+  addresses           Address[]
+  sessions            Session[]
+  wallet              Wallet?
+  walletLedgerEntries WalletLedger[]
+
+  customerOrders      Order[]              @relation("CustomerOrders")
+  customMealRequests  CustomMealRequest[]  @relation("CustomerCustomMealRequests")
+  paymentTransactions PaymentTransaction[]
+  couponUsages        CouponUsage[]
+  ratingsWritten      RatingReview[]       @relation("CustomerRatings")
+  notifications       Notification[]
+
+  supportTickets  SupportTicket[]        @relation("TicketAuthor")
+  assignedTickets SupportTicket[]        @relation("TicketAssignee")
+  ticketMessages  SupportTicketMessage[] @relation("TicketMessageAuthor")
+
+  payouts          PayoutRequest[] @relation("PayoutOwner")
+  processedPayouts PayoutRequest[] @relation("PayoutProcessor")
+
+  approvedSellers    SellerProfile[]   @relation("SellerApprover")
+  approvedDeliveries DeliveryProfile[] @relation("DeliveryApprover")
+  approvedDishes     Dish[]            @relation("DishApprover")
+
+  createdCoupons   Coupon[]          @relation("CouponCreator")
+  updatedUiConfigs UIConfig[]        @relation("UIConfigUpdater")
+  updatedSettings  PlatformSetting[] @relation("SettingUpdater")
+
+  @@index([role, status])
+  @@index([phone])
+  @@index([email])
+  @@map("users")
+}
+
+/// Refresh-token sessions. Only the SHA-256 hash of the refresh token is stored.
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  replacedByHash   String?
+  createdAt        DateTime  @default(now())
+
+  @@index([userId, expiresAt])
+  @@map("sessions")
+}
+
+model CustomerProfile {
+  id                String    @id @default(uuid()) @db.Uuid
+  userId            String    @unique @db.Uuid
+  user              User      @relation("CustomerProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+  profilePhotoUrl   String?
+  dietaryPreference String? // VEG | NON_VEG | JAIN | VEGAN
+  gender            String?
+  dateOfBirth       DateTime?
+  preferredLanguage String    @default("en")
+  totalOrders       Int       @default(0)
+  totalSpent        Decimal   @default(0) @db.Decimal(12, 2)
+  codEnabled        Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("customer_profiles")
+}
+
+/// Saved customer delivery addresses. Exact coordinates are shared with the
+/// assigned delivery partner only.
+model Address {
+  id           String                                 @id @default(uuid()) @db.Uuid
+  userId       String                                 @db.Uuid
+  user         User                                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String                                 @default("HOME")
+  contactName  String
+  contactPhone String
+  line1        String
+  line2        String?
+  landmark     String?
+  areaName     String
+  city         String
+  state        String
+  pincode      String
+  latitude     Float
+  longitude    Float
+  location     Unsupported("geography(Point, 4326)")?
+  instructions String?
+  isDefault    Boolean                                @default(false)
+  createdAt    DateTime                               @default(now())
+  updatedAt    DateTime                               @updatedAt
+
+  orders             Order[]
+  customMealRequests CustomMealRequest[]
+
+  @@index([userId])
+  @@index([pincode])
+  @@map("addresses")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SELLER (HOME CHEF) DOMAIN
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SellerProfile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user   User   @relation("SellerProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  kitchenName      String
+  ownerDisplayName String
+  bio              String? @db.Text
+
+  // Live-camera-only captures (Cloudinary URLs). Gallery uploads are rejected
+  // at the API layer; *CapturedAt is set from the signed upload timestamp.
+  kitchenPhotoUrl        String
+  kitchenPhotoCapturedAt DateTime?
+  profilePhotoUrl        String?
+  govtIdType             String?
+  govtIdNumberEncrypted  String?
+  govtIdPhotoUrl         String?
+  fssaiNumber            String?
+  fssaiPhotoUrl          String?
+
+  approvalStatus   ApprovalStatus @default(PENDING)
+  rejectionReason  String?
+  suspensionReason String?
+  approvedAt       DateTime?
+  approvedById     String?        @db.Uuid
+  approvedBy       User?          @relation("SellerApprover", fields: [approvedById], references: [id])
+
+  kitchenStatus         KitchenStatus @default(OFFLINE)
+  isAcceptingOrders     Boolean       @default(true)
+  opensAt               String? // "08:00" (IST, HH:mm)
+  closesAt              String? // "22:00" (IST, HH:mm)
+  prepTimeMinutes       Int           @default(30)
+  dailyOrderLimit       Int?
+  /// null => platform default commission is applied at order time.
+  commissionRatePercent Decimal?      @db.Decimal(5, 2)
+
+  // ── PRIVATE exact kitchen address. NEVER returned in customer-facing APIs.
+  addressLine1 String
+  addressLine2 String?
+  landmark     String?
+  areaName     String
+  city         String
+  state        String
+  pincode      String
+  latitude     Float
+  longitude    Float
+  location     Unsupported("geography(Point, 4326)")?
+
+  ratingAverage Decimal @default(0) @db.Decimal(3, 2)
+  ratingCount   Int     @default(0)
+  totalOrders   Int     @default(0)
+  totalEarnings Decimal @default(0) @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  dishes             Dish[]
+  orders             Order[]
+  customMealRequests CustomMealRequest[]
+  bids               CustomMealBid[]
+  ratings            RatingReview[]
+  coupons            Coupon[]
+
+  @@index([approvalStatus, kitchenStatus])
+  @@index([pincode])
+  @@index([areaName])
+  @@map("seller_profiles")
+}
+
+model Dish {
+  id       String        @id @default(uuid()) @db.Uuid
+  sellerId String        @db.Uuid
+  seller   SellerProfile @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  name            String
+  description     String?   @db.Text
+  category        String
+  foodType        FoodType  @default(VEG)
+  price           Decimal   @db.Decimal(10, 2)
+  compareAtPrice  Decimal?  @db.Decimal(10, 2)
+  imageUrl        String // live-captured
+  imageCapturedAt DateTime?
+  ingredients     String[]  @default([])
+  tags            String[]  @default([])
+  calories        Int?
+  spiceLevel      Int? // 0..3
+
+  prepTimeMinutes   Int       @default(30)
+  /// Maximum portions the kitchen can cook per day (null = unlimited).
+  dailyLimit        Int?
+  /// Remaining portions for today. Decremented atomically on order accept.
+  availablePortions Int       @default(0)
+  portionsResetAt   DateTime?
+
+  status          DishStatus @default(PENDING_APPROVAL)
+  rejectionReason String?
+  approvedAt      DateTime?
+  approvedById    String?    @db.Uuid
+  approvedBy      User?      @relation("DishApprover", fields: [approvedById], references: [id])
+
+  ratingAverage Decimal @default(0) @db.Decimal(3, 2)
+  ratingCount   Int     @default(0)
+  totalOrdered  Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orderItems OrderItem[]
+  ratings    RatingReview[] @relation("DishRatings")
+
+  @@index([sellerId, status])
+  @@index([status, category])
+  @@map("dishes")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DELIVERY PARTNER DOMAIN
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DeliveryProfile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @db.Uuid
+  user   User   @relation("DeliveryProfileUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  profilePhotoUrl        String? // live-captured
+  vehicleType            VehicleType @default(BIKE)
+  vehicleNumber          String?
+  licenseNumberEncrypted String?
+  licensePhotoUrl        String? // live-captured
+  govtIdNumberEncrypted  String?
+  govtIdPhotoUrl         String? // live-captured
+
+  approvalStatus   ApprovalStatus @default(PENDING)
+  rejectionReason  String?
+  suspensionReason String?
+  approvedAt       DateTime?
+  approvedById     String?        @db.Uuid
+  approvedBy       User?          @relation("DeliveryApprover", fields: [approvedById], references: [id])
+
+  isOnline         Boolean                                @default(false)
+  currentLatitude  Float?
+  currentLongitude Float?
+  currentLocation  Unsupported("geography(Point, 4326)")?
+  lastLocationAt   DateTime?
+
+  // Payout details — AES-256-GCM encrypted
+  upiIdEncrypted       String?
+  bankAccountEncrypted String?
+  bankIfscEncrypted    String?
+
+  ratingAverage   Decimal @default(0) @db.Decimal(3, 2)
+  ratingCount     Int     @default(0)
+  totalDeliveries Int     @default(0)
+  totalEarnings   Decimal @default(0) @db.Decimal(12, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders  Order[]
+  ratings RatingReview[]
+
+  @@index([approvalStatus, isOnline])
+  @@map("delivery_profiles")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ORDERS & CUSTOM MEALS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Order {
+  id          String      @id @default(uuid()) @db.Uuid
+  orderNumber String      @unique
+  type        OrderType   @default(REGULAR)
+  status      OrderStatus @default(PENDING_SELLER_APPROVAL)
+
+  customerId        String           @db.Uuid
+  customer          User             @relation("CustomerOrders", fields: [customerId], references: [id])
+  sellerId          String           @db.Uuid
+  seller            SellerProfile    @relation(fields: [sellerId], references: [id])
+  deliveryPartnerId String?          @db.Uuid
+  deliveryPartner   DeliveryProfile? @relation(fields: [deliveryPartnerId], references: [id])
+
+  addressId           String?            @db.Uuid
+  address             Address?           @relation(fields: [addressId], references: [id])
+  customMealRequestId String?            @unique @db.Uuid
+  customMealRequest   CustomMealRequest? @relation(fields: [customMealRequestId], references: [id])
+
+  // ── Pickup snapshot — seller's exact address. Visible ONLY to the assigned
+  //    delivery partner and admins (never to the customer).
+  pickupContactName  String
+  pickupContactPhone String
+  pickupAddressLine1 String
+  pickupAddressLine2 String?
+  pickupLandmark     String?
+  pickupAreaName     String
+  pickupCity         String
+  pickupState        String
+  pickupPincode      String
+  pickupLatitude     Float
+  pickupLongitude    Float
+  pickupLocation     Unsupported("geography(Point, 4326)")?
+
+  // ── Drop snapshot — customer's exact address.
+  dropContactName  String
+  dropContactPhone String
+  dropAddressLine1 String
+  dropAddressLine2 String?
+  dropLandmark     String?
+  dropAreaName     String
+  dropCity         String
+  dropState        String
+  dropPincode      String
+  dropLatitude     Float
+  dropLongitude    Float
+  dropLocation     Unsupported("geography(Point, 4326)")?
+  dropInstructions String?
+
+  distanceKm           Decimal? @db.Decimal(6, 3)
+  estimatedPrepMinutes Int?
+
+  // ── Pricing breakdown (all INR)
+  itemsSubtotal  Decimal @db.Decimal(12, 2)
+  packagingFee   Decimal @default(0) @db.Decimal(12, 2)
+  deliveryFee    Decimal @default(0) @db.Decimal(12, 2)
+  platformFee    Decimal @default(0) @db.Decimal(12, 2)
+  taxAmount      Decimal @default(0) @db.Decimal(12, 2)
+  discountAmount Decimal @default(0) @db.Decimal(12, 2)
+  totalAmount    Decimal @db.Decimal(12, 2)
+
+  couponId   String? @db.Uuid
+  coupon     Coupon? @relation("OrderCoupon", fields: [couponId], references: [id])
+  couponCode String?
+
+  commissionRatePercent Decimal @default(10) @db.Decimal(5, 2)
+  commissionAmount      Decimal @default(0) @db.Decimal(12, 2)
+  sellerEarning         Decimal @default(0) @db.Decimal(12, 2)
+  riderEarning          Decimal @default(0) @db.Decimal(12, 2)
+
+  paymentMethod PaymentMethod @default(COD)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // ── Lifecycle timestamps (state machine audit trail)
+  sellerResponseDeadline DateTime?
+  acceptedAt             DateTime?
+  rejectedAt             DateTime?
+  preparingAt            DateTime?
+  readyForPickupAt       DateTime?
+  riderAssignedAt        DateTime?
+  pickedUpAt             DateTime?
+  outForDeliveryAt       DateTime?
+  deliveredAt            DateTime?
+  cancelledAt            DateTime?
+  cancellationReason     String?
+  cancelledByRole        UserRole?
+
+  deliveryOtp           String?
+  deliveryOtpVerifiedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items               OrderItem[]
+  paymentTransactions PaymentTransaction[]
+  ratingReview        RatingReview?
+  couponUsage         CouponUsage?
+  walletLedgerEntries WalletLedger[]
+  supportTickets      SupportTicket[]
+
+  @@index([customerId, status])
+  @@index([sellerId, status])
+  @@index([deliveryPartnerId, status])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id      String  @id @default(uuid()) @db.Uuid
+  orderId String  @db.Uuid
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dishId  String? @db.Uuid
+  dish    Dish?   @relation(fields: [dishId], references: [id], onDelete: SetNull)
+
+  // Immutable snapshot so historical orders survive dish edits/deletes.
+  nameSnapshot      String
+  imageSnapshot     String?
+  foodType          FoodType @default(VEG)
+  unitPrice         Decimal  @db.Decimal(10, 2)
+  quantity          Int
+  totalPrice        Decimal  @db.Decimal(12, 2)
+  isCustomItem      Boolean  @default(false)
+  customDescription String?  @db.Text
+  notes             String?
+
+  @@index([orderId])
+  @@index([dishId])
+  @@map("order_items")
+}
+
+/// Custom meal request ("Less spicy 4 rotis + dal tadka").
+/// sellerId = null means broadcast to all approved online kitchens within 2 km.
+model CustomMealRequest {
+  id         String         @id @default(uuid()) @db.Uuid
+  customerId String         @db.Uuid
+  customer   User           @relation("CustomerCustomMealRequests", fields: [customerId], references: [id])
+  sellerId   String?        @db.Uuid
+  seller     SellerProfile? @relation(fields: [sellerId], references: [id])
+  addressId  String?        @db.Uuid
+  address    Address?       @relation(fields: [addressId], references: [id])
+
+  title        String
+  description  String           @db.Text
+  mealType     MealType         @default(LUNCH)
+  servings     Int              @default(1)
+  dietaryNotes String?          @db.Text
+  budgetMin    Decimal?         @db.Decimal(10, 2)
+  budgetMax    Decimal?         @db.Decimal(10, 2)
+  requiredBy   DateTime
+  status       CustomMealStatus @default(OPEN)
+  expiresAt    DateTime
+
+  dropLatitude  Float?
+  dropLongitude Float?
+  dropLocation  Unsupported("geography(Point, 4326)")?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bids  CustomMealBid[]
+  order Order?
+
+  @@index([sellerId, status])
+  @@index([customerId, status])
+  @@index([status, expiresAt])
+  @@map("custom_meal_requests")
+}
+
+model CustomMealBid {
+  id        String            @id @default(uuid()) @db.Uuid
+  requestId String            @db.Uuid
+  request   CustomMealRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sellerId  String            @db.Uuid
+  seller    SellerProfile     @relation(fields: [sellerId], references: [id])
+
+  amount          Decimal   @db.Decimal(10, 2)
+  prepTimeMinutes Int
+  message         String?   @db.Text
+  status          BidStatus @default(PENDING)
+  expiresAt       DateTime
+  respondedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([requestId, sellerId])
+  @@index([sellerId, status])
+  @@map("custom_meal_bids")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAYMENTS, WALLET & PAYOUTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model PaymentTransaction {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @db.Uuid
+  user            User           @relation(fields: [userId], references: [id])
+  orderId         String?        @db.Uuid
+  order           Order?         @relation(fields: [orderId], references: [id])
+  payoutRequestId String?        @db.Uuid
+  payoutRequest   PayoutRequest? @relation(fields: [payoutRequestId], references: [id])
+
+  type         TransactionType
+  method       PaymentMethod
+  status       PaymentStatus   @default(CREATED)
+  amount       Decimal         @db.Decimal(12, 2)
+  refundAmount Decimal?        @db.Decimal(12, 2)
+  currency     String          @default("INR")
+
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  razorpayRefundId  String?
+  razorpayPayoutId  String?
+  utrNumber         String?
+
+  idempotencyKey String?   @unique
+  failureReason  String?
+  webhookPayload Json?
+  processedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([orderId])
+  @@index([userId, type])
+  @@index([razorpayOrderId])
+  @@index([razorpayPaymentId])
+  @@index([status, createdAt])
+  @@map("payment_transactions")
+}
+
+/// One wallet per user. balance is the running available balance (INR).
+model Wallet {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance   Decimal  @default(0) @db.Decimal(12, 2)
+  currency  String   @default("INR")
+  isFrozen  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ledgerEntries WalletLedger[]
+
+  @@map("wallets")
+}
+
+/// Append-only double-entry ledger. Every balance mutation MUST go through a
+/// serializable transaction and write a row here with balanceAfter.
+model WalletLedger {
+  id              String         @id @default(uuid()) @db.Uuid
+  walletId        String         @db.Uuid
+  wallet          Wallet         @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  userId          String         @db.Uuid
+  user            User           @relation(fields: [userId], references: [id])
+  type            LedgerType
+  category        LedgerCategory
+  amount          Decimal        @db.Decimal(12, 2)
+  balanceAfter    Decimal        @db.Decimal(12, 2)
+  description     String
+  referenceType   String?
+  referenceId     String?
+  orderId         String?        @db.Uuid
+  order           Order?         @relation(fields: [orderId], references: [id])
+  payoutRequestId String?        @db.Uuid
+  payoutRequest   PayoutRequest? @relation(fields: [payoutRequestId], references: [id])
+  idempotencyKey  String?        @unique
+  createdAt       DateTime       @default(now())
+
+  @@index([userId, createdAt])
+  @@index([orderId])
+  @@index([category])
+  @@map("wallet_ledger")
+}
+
+model PayoutRequest {
+  id            String       @id @default(uuid()) @db.Uuid
+  requestNumber String       @unique
+  userId        String       @db.Uuid
+  user          User         @relation("PayoutOwner", fields: [userId], references: [id])
+  role          UserRole
+  amount        Decimal      @db.Decimal(12, 2)
+  method        PayoutMethod @default(UPI)
+
+  upiIdEncrypted       String?
+  bankAccountEncrypted String?
+  bankIfscEncrypted    String?
+
+  status        PayoutStatus @default(PENDING)
+  remarks       String?
+  failureReason String?
+  processedById String?      @db.Uuid
+  processedBy   User?        @relation("PayoutProcessor", fields: [processedById], references: [id])
+  processedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ledgerEntries WalletLedger[]
+  transactions  PaymentTransaction[]
+
+  @@index([userId, status])
+  @@index([status, createdAt])
+  @@map("payout_requests")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COUPONS & PROMOTIONS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Coupon {
+  id          String  @id @default(uuid()) @db.Uuid
+  code        String  @unique
+  title       String?
+  description String? @db.Text
+
+  discountType      DiscountType
+  /// PERCENTAGE => 1..100, FLAT => rupee amount
+  discountValue     Decimal        @db.Decimal(10, 2)
+  maxDiscountAmount Decimal?       @db.Decimal(10, 2)
+  minOrderValue     Decimal        @default(0) @db.Decimal(10, 2)
+  isFirstOrderOnly  Boolean        @default(false)
+  scope             CouponScope    @default(PLATFORM)
+  sellerId          String?        @db.Uuid
+  seller            SellerProfile? @relation(fields: [sellerId], references: [id])
+
+  validFrom         DateTime @default(now())
+  validUntil        DateTime
+  totalUsageLimit   Int?
+  perUserUsageLimit Int      @default(1)
+  usedCount         Int      @default(0)
+  isActive          Boolean  @default(true)
+
+  createdById String? @db.Uuid
+  createdBy   User?   @relation("CouponCreator", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  usages CouponUsage[]
+  orders Order[]       @relation("OrderCoupon")
+
+  @@index([isActive, validUntil])
+  @@index([sellerId])
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id             String   @id @default(uuid()) @db.Uuid
+  couponId       String   @db.Uuid
+  coupon         Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  userId         String   @db.Uuid
+  user           User     @relation(fields: [userId], references: [id])
+  orderId        String   @unique @db.Uuid
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  discountAmount Decimal  @db.Decimal(10, 2)
+  createdAt      DateTime @default(now())
+
+  @@index([couponId, userId])
+  @@index([userId])
+  @@map("coupon_usages")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REVIEWS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model RatingReview {
+  id                String           @id @default(uuid()) @db.Uuid
+  orderId           String           @unique @db.Uuid
+  order             Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  customerId        String           @db.Uuid
+  customer          User             @relation("CustomerRatings", fields: [customerId], references: [id])
+  sellerId          String           @db.Uuid
+  seller            SellerProfile    @relation(fields: [sellerId], references: [id])
+  deliveryPartnerId String?          @db.Uuid
+  deliveryPartner   DeliveryProfile? @relation(fields: [deliveryPartnerId], references: [id])
+  dishId            String?          @db.Uuid
+  dish              Dish?            @relation("DishRatings", fields: [dishId], references: [id])
+
+  sellerRating    Int // 1..5
+  deliveryRating  Int?
+  dishRating      Int?
+  comment         String?   @db.Text
+  tags            String[]  @default([])
+  sellerReply     String?   @db.Text
+  sellerRepliedAt DateTime?
+  isHiddenByAdmin Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sellerId, sellerRating])
+  @@index([deliveryPartnerId])
+  @@map("rating_reviews")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SERVER-DRIVEN UI (SDUI)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Exactly one row per platform should have isActive = true. Publishing a new
+/// config inserts a new version and flips the previous active row off inside a
+/// single transaction.
+model UIConfig {
+  id       String     @id @default(uuid()) @db.Uuid
+  platform UIPlatform
+  version  Int        @default(1)
+  isActive Boolean    @default(false)
+
+  /// { primaryColor, secondaryColor, accentColor, backgroundColor, textColor, ... }
+  theme              Json
+  /// [{ id, imageUrl, title, subtitle, ctaText, ctaAction, deepLink, order, isActive }]
+  banners            Json
+  /// [{ id, name, imageUrl, icon, order, isActive }]
+  featuredCategories Json
+  /// { text, isActive, backgroundColor, textColor }
+  announcement       Json?
+  /// [{ key, visible, order, title }] — e.g. banners, categories, nearbyKitchens, customMealCta
+  sections           Json
+  /// Optional advanced SDUI block tree
+  homeLayout         Json?
+
+  minAppVersion String?
+  updatedById   String?   @db.Uuid
+  updatedBy     User?     @relation("UIConfigUpdater", fields: [updatedById], references: [id])
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([platform, version])
+  @@index([platform, isActive])
+  @@map("ui_configs")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SUPPORT & OPERATIONS
+// ─────────────────────────────────────────────────────────────────────────────
+
+model SupportTicket {
+  id           String         @id @default(uuid()) @db.Uuid
+  ticketNumber String         @unique
+  userId       String         @db.Uuid
+  user         User           @relation("TicketAuthor", fields: [userId], references: [id])
+  role         UserRole
+  orderId      String?        @db.Uuid
+  order        Order?         @relation(fields: [orderId], references: [id])
+  subject      String
+  description  String         @db.Text
+  category     String         @default("GENERAL")
+  priority     TicketPriority @default(MEDIUM)
+  status       TicketStatus   @default(OPEN)
+  assignedToId String?        @db.Uuid
+  assignedTo   User?          @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  resolution   String?        @db.Text
+  resolvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  messages SupportTicketMessage[]
+
+  @@index([userId, status])
+  @@index([status, priority])
+  @@index([orderId])
+  @@map("support_tickets")
+}
+
+model SupportTicketMessage {
+  id         String        @id @default(uuid()) @db.Uuid
+  ticketId   String        @db.Uuid
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  authorId   String        @db.Uuid
+  author     User          @relation("TicketMessageAuthor", fields: [authorId], references: [id])
+  body       String        @db.Text
+  isInternal Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_messages")
+}
+
+/// Key/value runtime configuration editable from the admin dashboard.
+/// Known keys: commission.percent, delivery.fee.slabs, cod.enabled,
+/// cod.disabledPincodes, support.phone, rider.perOrderBaseFee,
+/// order.sellerResponseTimeoutSeconds.
+model PlatformSetting {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  value       Json
+  description String?
+  updatedById String?  @db.Uuid
+  updatedBy   User?    @relation("SettingUpdater", fields: [updatedById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("platform_settings")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType @default(SYSTEM)
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
