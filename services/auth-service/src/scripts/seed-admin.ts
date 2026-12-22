@@ -4,10 +4,12 @@ import { PrismaClient } from '@ghar-ka-khana/database';
 async function main() {
   const prisma = new PrismaClient();
   try {
-    const email = (process.env.ADMIN_EMAIL ?? 'admin@gharkakhana.local').trim().toLowerCase();
-    const rawPhone = (process.env.ADMIN_PHONE ?? '9000000001').replace(/\D/g, '');
+    const email = (process.env.ADMIN_EMAIL ?? process.env.SUPER_ADMIN_EMAIL ?? 'admin@gharkakhana.local')
+      .trim()
+      .toLowerCase();
+    const rawPhone = (process.env.ADMIN_PHONE ?? process.env.SUPER_ADMIN_PHONE ?? '9000000001').replace(/\D/g, '');
     const phone = rawPhone.length === 10 ? `+91${rawPhone}` : `+${rawPhone}`;
-    const password = process.env.ADMIN_PASSWORD ?? 'Admin@12345';
+    const password = process.env.ADMIN_PASSWORD ?? process.env.SUPER_ADMIN_PASSWORD ?? 'Admin@12345';
     const name = process.env.ADMIN_NAME ?? 'Ghar Ka Khana Admin';
     const rounds = Number(process.env.BCRYPT_ROUNDS ?? 12);
 
