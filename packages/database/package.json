@@ -24,8 +24,9 @@
     "db:migrate:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "db:push": "dotenv -e ../../.env -- prisma db push",
     "db:studio": "dotenv -e ../../.env -- prisma studio",
-    "db:postgis": "dotenv -e ../../.env -- prisma db execute --file prisma/sql/01_postgis_extension.sql --schema prisma/schema.prisma",
-    "db:geo": "pnpm db:postgis && dotenv -e ../../.env -- prisma db execute --file prisma/sql/02_geo_triggers_and_indexes.sql --schema prisma/schema.prisma",
+    "db:check": "dotenv -e ../../.env -- node scripts/check-db.mjs",
+    "db:postgis": "node scripts/run-sql.mjs prisma/sql/01_postgis_extension.sql",
+    "db:geo": "pnpm db:postgis && node scripts/run-sql.mjs prisma/sql/02_geo_triggers_and_indexes.sql",
     "db:setup": "pnpm db:migrate:deploy && pnpm db:geo",
     "lint": "echo \"(database) no linter configured\" && exit 0",
     "typecheck": "tsc -p tsconfig.json --noEmit"

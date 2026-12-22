@@ -76,6 +76,15 @@ function isRealPostgresUrl(value) {
   );
 }
 
+function stripPublicSchemaParam(url) {
+  if (typeof url !== 'string') return url;
+  return url.replace(/[?&]schema=public(?=&|$)/g, (match, offset, whole) => {
+    void offset;
+    void whole;
+    return match.startsWith('?') ? '?' : '';
+  }).replace(/\?$/, '');
+}
+
 async function supabaseFetch(token, pathname, options = {}) {
   const response = await fetch(`${API_BASE}${pathname}`, {
     ...options,
@@ -192,29 +201,34 @@ async function provisionSupabase(token, envFile) {
     );
   }
 
-  const poolerConfigs = await supabaseFetch(token, `/projects/${ref}/config/database/pooler`);
-  const primary = (Array.isArray(poolerConfigs) ? poolerConfigs : []).filter(
-    (item) => item.database_type === 'PRIMARY',
+  const poolerResponse = await supabaseFetch(token, `/projects/${ref}/config/database/pooler`);
+  const poolerList = Array.isArray(poolerResponse)
+    ? poolerResponse
+    : poolerResponse
+      ? [poolerResponse]
+      : [];
+  const primary = poolerList.filter(
+    (item) => !item.database_type || item.database_type === 'PRIMARY',
   );
   const transaction =
     primary.find((item) => item.pool_mode === 'transaction') ?? primary[0] ?? null;
+  if (!transaction) fail('Database pooler config nahi mila.');
   const session =
     primary.find((item) => item.pool_mode === 'session') ??
-    primary[primary.length - 1] ??
-    transaction;
-  if (!transaction) fail('Database pooler config nahi mila.');
+    primary.find((item) => item !== transaction) ??
+    null;
 
   const encode = encodeURIComponent;
   const dbName = transaction.db_name || 'postgres';
   const password = encode(dbPass);
   const databaseUrl = `postgresql://${encode(transaction.db_user)}:${password}@${transaction.db_host}:${
     transaction.db_port || 6543
-  }/${dbName}?pgbouncer=true&connection_limit=1&schema=public`;
+  }/${dbName}?pgbouncer=true&connection_limit=1`;
   const directUrl = `postgresql://${encode(session?.db_user || transaction.db_user)}:${password}@${
     session?.db_host || transaction.db_host
-  }:${session?.db_port || 5432}/${session?.db_name || dbName}?schema=public`;
+  }:${session?.db_port || 5432}/${session?.db_name || dbName}`;
 
-  return { ref, databaseUrl, directUrl };
+  return { ref, databaseUrl, directUrl, dbPass };
 }
 
 function run(command, commandArgs, extraEnv = {}) {
@@ -248,9 +262,9 @@ B) MANUAL (Supabase dashboard se project banakar)
    1. https://supabase.com/dashboard -> New project -> region "Mumbai (ap-south-1)" ->
       database password set karein.
    2. Project -> Connect -> Connection string -> ORMs -> Prisma (ya Session/Transaction pooler).
-      root .env me ye 2 lines paste karein:
-        DATABASE_URL="postgresql://postgres.<ref>:<pass>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&schema=public"
-        DIRECT_URL="postgresql://postgres.<ref>:<pass>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?schema=public"
+      root .env me ye 2 lines paste karein (schema=public hata kar):
+        DATABASE_URL="postgresql://postgres.<ref>:<pass>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+        DIRECT_URL="postgresql://postgres.<ref>:<pass>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
    3. Phir chalayein:
         pnpm db:apply
 `);
@@ -299,6 +313,12 @@ async function main() {
   const token = (process.env.SUPABASE_ACCESS_TOKEN || envFile('SUPABASE_ACCESS_TOKEN') || '').trim();
 
   if (isRealPostgresUrl(databaseUrl) && isRealPostgresUrl(directUrl)) {
+    if (/:6543\//.test(directUrl)) {
+      directUrl = directUrl.replace(':6543/', ':5432/');
+      log('🔧 DIRECT_URL ko session pooler port 5432 par set kiya.');
+    }
+    databaseUrl = stripPublicSchemaParam(databaseUrl);
+    directUrl = stripPublicSchemaParam(directUrl);
     log('🗄️  root .env me database URLs pehle se hain — unhi ko use kar rahe hain.');
   } else if (token) {
     if (
@@ -314,6 +334,9 @@ async function main() {
     databaseUrl = provisioned.databaseUrl;
     directUrl = provisioned.directUrl;
     projectRef = provisioned.ref;
+    if (provisioned.dbPass) {
+      envContent = setEnvValue(envContent, 'SUPABASE_DB_PASSWORD', provisioned.dbPass);
+    }
   } else {
     writeFileSync(ENV_PATH, envContent, 'utf8');
     printManualGuide();

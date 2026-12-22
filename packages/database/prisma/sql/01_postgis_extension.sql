@@ -24,4 +24,5 @@ END
 $$;
 
 -- Confirm PostGIS is reachable (fails loudly if the extension is missing).
+SET search_path TO public, extensions;
 SELECT postgis_version();

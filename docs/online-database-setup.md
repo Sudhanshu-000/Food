@@ -60,9 +60,13 @@ login email/phone/password print karega — use note kar lein.
    Root `.env` me paste karein:
 
 ```env
-DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&schema=public"
-DIRECT_URL="postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?schema=public"
+DATABASE_URL="postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1"
+DIRECT_URL="postgresql://postgres.<ref>:<password>@aws-0-ap-south-1.pooler.supabase.com:5432/postgres"
 ```
+
+> Note: URL me `&schema=public` / `?schema=public` **na lagayein** — usse PostGIS
+> (`extensions` schema) chhup jata hai aur `type "geography" does not exist` error
+> aata hai. `pnpm db:apply` khud bhi inhe normalize kar deta hai.
 
 3. PostGIS enable karein (agar error aaye): Supabase Dashboard → **Database** → **Extensions** → `postgis` search → **Enable**. (Script/SQL bhi try karta hai.)
 4. Ab chalayein:
@@ -155,6 +159,7 @@ pnpm db:postgis         # Sirf PostGIS enable
 pnpm db:push            # Prisma schema push
 pnpm db:geo             # Triggers + GIST indexes + discovery functions
 pnpm seed:admin         # Admin user create/update
+pnpm db:verify          # Online DB connection + tables + PostGIS + admin check
 pnpm db:studio          # Online DB browser UI
 pnpm --filter @ghar-ka-khana/database db:validate
 ```
