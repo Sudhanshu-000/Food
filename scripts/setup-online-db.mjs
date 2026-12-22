@@ -130,13 +130,23 @@ async function provisionSupabase(token, envFile) {
       log(`♻️  Supabase project "${projectName}" pehle se hai — use kar rahe hain (${ref}).`);
     } else {
       const organizations = await supabaseFetch(token, '/organizations');
-      const orgSlug =
+      let orgSlug =
         process.env.SUPABASE_ORG_SLUG ||
         envFile('SUPABASE_ORG_SLUG') ||
         (Array.isArray(organizations) ? organizations[0]?.slug : undefined);
       if (!orgSlug) {
+        const orgName =
+          process.env.SUPABASE_ORG_NAME || envFile('SUPABASE_ORG_NAME') || 'Ghar Ka Khana';
+        log(`🏢 Koi organization nahi mila — free organization "${orgName}" create kar rahe hain...`);
+        const createdOrg = await supabaseFetch(token, '/organizations', {
+          method: 'POST',
+          body: JSON.stringify({ name: orgName }),
+        });
+        orgSlug = createdOrg?.slug;
+      }
+      if (!orgSlug) {
         fail(
-          'Supabase organization nahi mila. Dashboard me free organization banayein ya SUPABASE_ORG_SLUG set karein.',
+          'Supabase organization create nahi hua. Dashboard me free organization banayein ya SUPABASE_ORG_SLUG set karein.',
         );
       }
       if (!dbPass) {

@@ -25,8 +25,10 @@ Supabase account aapke naam/email ka hota hai, isliye **account login main aapke
 bina nahi kar sakta**. Bas ek baar free account banayein aur ek token copy karein:
 
 1. https://supabase.com/dashboard kholें → **Sign up** (GitHub / Google / email — free, **credit card nahi chahiye**).
-2. First time organization banane ko kahe to naam `Ghar Ka Khana` daal dein (free plan default).
-3. https://supabase.com/dashboard/account/tokens kholें → **Generate new token** → naam `ghar-ka-khana` → copy karein (`sbp_...` se shuru hota hai).
+2. https://supabase.com/dashboard/account/tokens kholें → **Create legacy token** (regular "Generate new token" nahi) → naam `ghar-ka-khana` → copy karein (`sbp_...` se shuru hota hai).
+   - Legacy token isliye ki script naya free organization + project dono khud bana sake.
+   - Agar organization pehle se dashboard me bana hua hai to **Organization → Full access** wala scoped token bhi chalega.
+3. First time organization banane ko kahe to naam `Ghar Ka Khana` daal dein (free plan default) — ya script khud bhi bana legi.
 
 Phir PowerShell me:
 
