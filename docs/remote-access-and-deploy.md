@@ -33,14 +33,23 @@ Keep your local apps running, then open a **new PowerShell window** and run ONE 
 
 ```powershell
 # Share Admin dashboard (port 3002)
-& "$env:USERPROFILE\Downloads\cloudflared.exe" tunnel --url http://localhost:3002
+& "$env:USERPROFILE\Downloads\cloudflared.exe" tunnel --no-autoupdate --protocol http2 --url http://localhost:3002
 
 # Share Customer web (port 3000)
-& "$env:USERPROFILE\Downloads\cloudflared.exe" tunnel --url http://localhost:3000
+& "$env:USERPROFILE\Downloads\cloudflared.exe" tunnel --no-autoupdate --protocol http2 --url http://localhost:3000
 
 # Share Seller web (port 3001)
-& "$env:USERPROFILE\Downloads\cloudflared.exe" tunnel --url http://localhost:3001
+& "$env:USERPROFILE\Downloads\cloudflared.exe" tunnel --no-autoupdate --protocol http2 --url http://localhost:3001
 ```
+
+Or use the helper script from the project folder:
+
+```powershell
+cd D:\web-and-android-with-ios\ghar-ka-khana
+powershell -ExecutionPolicy Bypass -File scripts\share-web.ps1 -Port 3000
+```
+
+**If the `trycloudflare.com` URL says "site can't be reached" or DNS error:** use `--protocol http2` (already included in the commands and helper script above). The default `quic` mode can fail to resolve on some home networks.
 
 Cloudflared prints a URL like `https://something-random.trycloudflare.com`. Open that URL on your phone or send it to a friend. Keep the PowerShell window open while the tunnel is active; press `Ctrl + C` to stop sharing.
 
