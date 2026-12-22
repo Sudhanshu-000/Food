@@ -41,10 +41,19 @@ export const ROUTES: RouteDefinition[] = [
   { id: 'auth:me-patch', method: 'PATCH', pattern: /^\/auth\/me$/, service: 'auth', roles: ALL_USERS },
   { id: 'auth:change-password', method: 'POST', pattern: /^\/auth\/change-password$/, service: 'auth', roles: ALL_USERS },
   { id: 'auth:photo-sign', method: 'POST', pattern: /^\/auth\/photos\/sign$/, service: 'auth', roles: SELLER.concat(RIDER, CUSTOMER) },
+  { id: 'auth:customer-profile', method: 'PUT', pattern: /^\/auth\/customer\/profile$/, service: 'auth', roles: CUSTOMER },
   { id: 'auth:seller-kyc', method: 'POST', pattern: /^\/auth\/seller\/kyc$/, service: 'auth', roles: SELLER },
   { id: 'auth:rider-kyc', method: 'POST', pattern: /^\/auth\/rider\/kyc$/, service: 'auth', roles: RIDER },
 
-  // ── Admin: users, sellers, delivery partners → auth-service ────────────────
+  // ── Terms & Conditions (acceptance happens right after OTP verification) ──
+  { id: 'legal:terms-get', method: 'GET', pattern: /^\/legal\/terms\/[^/]+$/, service: 'auth', roles: ALL_USERS },
+  { id: 'legal:terms-accept', method: 'POST', pattern: /^\/legal\/terms\/accept$/, service: 'auth', roles: ALL_USERS },
+
+  // ── Admin: legal documents (T&C per audience), users, sellers, riders ──────
+  { id: 'admin:legal-documents', method: 'GET', pattern: /^\/admin\/legal-documents$/, service: 'auth', roles: ADMIN },
+  { id: 'admin:legal-documents-publish', method: 'POST', pattern: /^\/admin\/legal-documents$/, service: 'auth', roles: ADMIN },
+  { id: 'admin:legal-documents-audiences', method: 'GET', pattern: /^\/admin\/legal-documents\/audiences$/, service: 'auth', roles: ADMIN },
+  { id: 'admin:legal-document-activate', method: 'POST', pattern: /^\/admin\/legal-documents\/[^/]+\/activate$/, service: 'auth', roles: ADMIN },
   { id: 'admin:users', method: 'GET', pattern: /^\/admin\/users$/, service: 'auth', roles: ADMIN },
   { id: 'admin:user-patch', method: 'PATCH', pattern: /^\/admin\/users\/[^/]+$/, service: 'auth', roles: ADMIN },
   { id: 'admin:user-reset', method: 'POST', pattern: /^\/admin\/users\/[^/]+\/reset-password$/, service: 'auth', roles: ADMIN },

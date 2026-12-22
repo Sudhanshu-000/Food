@@ -8,6 +8,7 @@
     "dev": "dotenv -e ../../.env -- tsx watch src/main.ts",
     "start": "dotenv -e ../../.env -- node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "seed:admin": "dotenv -e ../../.env -- tsx src/scripts/seed-admin.ts",
     "lint": "echo \"(auth-service) no linter configured\" && exit 0"
   },
   "dependencies": {

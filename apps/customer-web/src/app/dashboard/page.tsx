@@ -2,18 +2,20 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut, MapPin, ReceiptText, UserRound } from 'lucide-react';
 import {
   Alert,
   AuthGuard,
   Badge,
   Button,
+  Card,
   Logo,
   cn,
   nextStepLabel,
   useAuth,
 } from '@ghar-ka-khana/web-kit';
+import { CustomerOnboarding } from '@/components/customer-onboarding';
 import { KitchensTab } from '@/components/kitchens-tab';
 import { OrdersTab } from '@/components/orders-tab';
 import { ProfileTab } from '@/components/profile-tab';
@@ -31,6 +33,10 @@ function DashboardShell() {
   const { user, nextStep, logout } = useAuth();
   const [tab, setTab] = useState<Tab>('kitchens');
   const [orderRefreshKey, setOrderRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (nextStep === 'ACCEPT_TERMS') router.replace('/terms');
+  }, [nextStep, router]);
 
   const handleLogout = async () => {
     await logout();
@@ -59,6 +65,20 @@ function DashboardShell() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
+        {nextStep === 'ACCEPT_TERMS' ? (
+          <Card className="mx-auto max-w-2xl p-6">
+            <h1 className="text-xl font-bold text-stone-900">Terms &amp; Conditions accept karein</h1>
+            <p className="mt-1 text-sm text-stone-600">
+              Aage badhne ke liye customer Terms &amp; Conditions accept karna zaroori hai.
+            </p>
+            <Link href="/terms" className="mt-4 inline-block">
+              <Button>Open Terms &amp; Conditions</Button>
+            </Link>
+          </Card>
+        ) : nextStep === 'COMPLETE_CUSTOMER_PROFILE' ? (
+          <CustomerOnboarding />
+        ) : (
+          <>
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-stone-900">
@@ -127,6 +147,8 @@ function DashboardShell() {
         )}
         {tab === 'orders' && <OrdersTab refreshKey={orderRefreshKey} />}
         {tab === 'profile' && <ProfileTab />}
+          </>
+        )}
       </main>
     </div>
   );

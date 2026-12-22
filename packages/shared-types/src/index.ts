@@ -8,3 +8,4 @@ export * from './payment';
 export * from './coupon';
 export * from './ui-config';
 export * from './support';
+export * from './legal';

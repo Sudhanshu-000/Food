@@ -27,6 +27,49 @@ importers:
         specifier: ^5.7.0
         version: 5.9.3
 
+  apps/admin-web:
+    dependencies:
+      '@ghar-ka-khana/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
+      '@ghar-ka-khana/web-kit':
+        specifier: workspace:*
+        version: link:../../packages/web-kit
+      lucide-react:
+        specifier: ^0.468.0
+        version: 0.468.0(react@18.3.1)
+      next:
+        specifier: ^14.2.21
+        version: 14.2.35(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.8
+      '@types/react':
+        specifier: ^18.3.17
+        version: 18.3.33
+      '@types/react-dom':
+        specifier: ^18.3.5
+        version: 18.3.7(@types/react@18.3.33)
+      autoprefixer:
+        specifier: ^10.4.20
+        version: 10.7.1(postcss@8.5.35)
+      postcss:
+        specifier: ^8.4.49
+        version: 8.5.35
+      tailwindcss:
+        specifier: ^3.4.17
+        version: 3.4.19(tsx@4.23.16)
+      typescript:
+        specifier: ^5.7.0
+        version: 5.9.3
+
   apps/customer-web:
     dependencies:
       '@ghar-ka-khana/shared-types':

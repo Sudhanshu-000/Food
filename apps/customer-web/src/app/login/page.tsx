@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, KeyRound, ShoppingBag } from 'lucide-react';
-import { ApiError, Alert, Button, Card, Field, Input, Logo, errorMessage, useAuth } from '@ghar-ka-khana/web-kit';
+import { ApiError, Alert, Button, Card, Field, Input, Logo, errorMessage, postAuthPath, useAuth } from '@ghar-ka-khana/web-kit';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,11 +22,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const session = await login({ identifier: identifier.trim(), password });
-      if (session.nextStep === 'VERIFY_MOBILE' || session.nextStep === 'VERIFY_EMAIL') {
-        router.replace(`/verify?step=${session.nextStep}&identifier=${encodeURIComponent(identifier.trim())}`);
-        return;
-      }
-      router.replace('/dashboard');
+      router.replace(postAuthPath(session.nextStep, identifier.trim()));
     } catch (err) {
       setError(errorMessage(err));
       if (err instanceof ApiError) {

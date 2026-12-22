@@ -5,3 +5,4 @@ export * from './ui';
 export * from './live-photo';
 export * from './razorpay';
 export * from './socket';
+export * from './terms';

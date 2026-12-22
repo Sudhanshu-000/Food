@@ -24,6 +24,7 @@
     "db:geo": "pnpm --filter @ghar-ka-khana/database db:geo",
     "db:setup": "pnpm --filter @ghar-ka-khana/database db:setup",
     "db:studio": "pnpm --filter @ghar-ka-khana/database db:studio",
+    "seed:admin": "pnpm --filter @ghar-ka-khana/auth-service seed:admin",
     "prepare": "husky || true"
   },
   "devDependencies": {

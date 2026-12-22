@@ -65,6 +65,10 @@ export function nextStepLabel(step: string | null | undefined): string {
       return 'Verify your mobile number';
     case 'VERIFY_EMAIL':
       return 'Verify your email address';
+    case 'ACCEPT_TERMS':
+      return 'Accept Terms & Conditions';
+    case 'COMPLETE_CUSTOMER_PROFILE':
+      return 'Complete your customer profile';
     case 'COMPLETE_SELLER_PROFILE':
       return 'Complete your kitchen profile (KYC)';
     case 'COMPLETE_DELIVERY_PROFILE':
@@ -76,4 +80,17 @@ export function nextStepLabel(step: string | null | undefined): string {
     default:
       return 'Account setup';
   }
+}
+
+/** Where to send a user right after login / OTP verification. */
+export function postAuthPath(
+  step: string | null | undefined,
+  identifier?: string,
+): string {
+  if (step === 'VERIFY_MOBILE' || step === 'VERIFY_EMAIL') {
+    const query = identifier ? `&identifier=${encodeURIComponent(identifier)}` : '';
+    return `/verify?step=${step}${query}`;
+  }
+  if (step === 'ACCEPT_TERMS') return '/terms';
+  return '/dashboard';
 }

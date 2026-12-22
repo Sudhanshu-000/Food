@@ -1,9 +1,11 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, Put } from '@nestjs/common';
 import {
   requestPhotoUploadSignatureSchema,
+  upsertCustomerProfileSchema,
   upsertDeliveryProfileSchema,
   upsertSellerProfileSchema,
   type RequestPhotoUploadSignatureInput,
+  type UpsertCustomerProfileInput,
   type UpsertDeliveryProfileInput,
   type UpsertSellerProfileInput,
 } from '@ghar-ka-khana/shared-types';
@@ -19,6 +21,15 @@ export class ProfileController {
     private readonly profiles: ProfileService,
     private readonly photoSignatures: PhotoSignatureService,
   ) {}
+
+  @Put('customer/profile')
+  @Roles('CUSTOMER')
+  upsertCustomerProfile(
+    @CurrentUser() user: GatewayUser,
+    @Body(new ZodValidationPipe(upsertCustomerProfileSchema)) input: UpsertCustomerProfileInput,
+  ) {
+    return this.profiles.upsertCustomerProfile(user.id, input);
+  }
 
   @Post('seller/kyc')
   @Roles('SELLER')

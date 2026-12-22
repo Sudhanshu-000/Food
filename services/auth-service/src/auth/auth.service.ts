@@ -41,6 +41,7 @@ import { MailService } from './mail.service';
 import { normalizeOtpIdentifier, OtpService } from './otp.service';
 import { SmsService } from './sms.service';
 import { TokenService, type SessionMeta } from './token.service';
+import { LegalService } from '../legal/legal.service';
 import { sanitizeDeliveryProfile, sanitizeSellerProfile } from '../profile/sanitizers';
 
 const USER_APPROVAL_INCLUDE = {
@@ -72,6 +73,7 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly google: GoogleTokenVerifier,
     private readonly firebase: FirebaseTokenVerifier,
+    private readonly legal: LegalService,
   ) {}
 
   // ── Helpers ────────────────────────────────────────────────────────────────
@@ -99,10 +101,24 @@ export class AuthService {
     };
   }
 
-  private nextStepFor(user: UserWithApprovals): NonNullable<AuthSessionResponse['nextStep']> {
+  private async nextStepFor(
+    user: UserWithApprovals,
+  ): Promise<NonNullable<AuthSessionResponse['nextStep']>> {
     if (!user.phoneVerifiedAt) return 'VERIFY_MOBILE';
     if (!user.emailVerifiedAt) return 'VERIFY_EMAIL';
-    if (user.role === 'CUSTOMER') return 'DONE';
+
+    // After dual verification every role must accept the currently published
+    // Terms & Conditions for its audience before moving to profile / dashboard.
+    const termsAccepted = await this.legal.hasAcceptedActive(user.id, user.role);
+    if (!termsAccepted) return 'ACCEPT_TERMS';
+
+    if (user.role === 'CUSTOMER') {
+      const customerProfile = await this.prisma.customerProfile.findUnique({
+        where: { userId: user.id },
+        select: { profileCompletedAt: true },
+      });
+      return customerProfile?.profileCompletedAt ? 'DONE' : 'COMPLETE_CUSTOMER_PROFILE';
+    }
 
     if (user.role === 'SELLER') {
       if (!user.sellerProfile) return 'COMPLETE_SELLER_PROFILE';
@@ -149,7 +165,7 @@ export class AuthService {
       user: this.toAuthUser(user),
       tokens: session.tokens,
       refreshToken: session.refreshToken,
-      nextStep: this.nextStepFor(user),
+      nextStep: await this.nextStepFor(user),
     };
   }
 
@@ -214,7 +230,7 @@ export class AuthService {
     }
   }
 
-  private assertLoginAllowed(user: UserWithApprovals): void {
+  private async assertLoginAllowed(user: UserWithApprovals): Promise<void> {
     if (user.deletedAt || user.status === 'DELETED') {
       throw ApiException.unauthorized('UNAUTHORIZED', 'Invalid credentials');
     }
@@ -230,7 +246,7 @@ export class AuthService {
         code,
         'Verify your mobile number and email to continue',
         {
-          nextStep: this.nextStepFor(user),
+          nextStep: await this.nextStepFor(user),
           phoneVerified: user.phoneVerifiedAt !== null,
           emailVerified: user.emailVerifiedAt !== null,
         },
@@ -432,7 +448,7 @@ export class AuthService {
       throw ApiException.unauthorized('UNAUTHORIZED', 'Invalid email/mobile or password');
     }
 
-    this.assertLoginAllowed(user);
+    await this.assertLoginAllowed(user);
 
     await this.prisma.user.update({
       where: { id: user.id },
@@ -526,7 +542,7 @@ export class AuthService {
       user: this.toAuthUser(synced),
       tokens: rotated.session.tokens,
       refreshToken: rotated.session.refreshToken,
-      nextStep: this.nextStepFor(synced),
+      nextStep: await this.nextStepFor(synced),
     };
   }
 
@@ -672,7 +688,7 @@ export class AuthService {
     if (!user) throw ApiException.notFound('NOT_FOUND', 'User not found');
 
     const authUser = this.toAuthUser(user);
-    const nextStep = this.nextStepFor({
+    const approvalShape: UserWithApprovals = {
       ...user,
       sellerProfile: user.sellerProfile ? { approvalStatus: user.sellerProfile.approvalStatus } : null,
       deliveryProfile: user.deliveryProfile
@@ -681,11 +697,21 @@ export class AuthService {
             profilePhotoUrl: user.deliveryProfile.profilePhotoUrl,
           }
         : null,
-    });
+    };
+    const nextStep = await this.nextStepFor(approvalShape);
+    const terms = await this.legal.termsStatus(user.id, user.role);
 
     return {
       user: authUser,
       nextStep,
+      terms: {
+        audience: terms.audience,
+        accepted: terms.accepted,
+        activeVersion: terms.activeVersion,
+        acceptedVersion: terms.acceptedVersion,
+        acceptedAt: terms.acceptedAt,
+        title: terms.title,
+      },
       wallet: user.wallet ? { balance: Number(user.wallet.balance), currency: user.wallet.currency, isFrozen: user.wallet.isFrozen } : null,
       profiles: {
         customer: user.customerProfile,

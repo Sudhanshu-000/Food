@@ -230,6 +230,15 @@ enum NotificationType {
   SYSTEM
 }
 
+/// Which role a Terms & Conditions / legal document applies to. Admin edits
+/// and version-publishes these documents from the admin dashboard.
+enum TermsAudience {
+  CUSTOMER
+  SELLER
+  DELIVERY_PARTNER
+  ADMIN
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // IDENTITY & ACCESS
 // ─────────────────────────────────────────────────────────────────────────────
@@ -289,6 +298,9 @@ model User {
   updatedUiConfigs UIConfig[]        @relation("UIConfigUpdater")
   updatedSettings  PlatformSetting[] @relation("SettingUpdater")
 
+  termsAcceptances       TermsAcceptance[] @relation("UserTermsAcceptances")
+  publishedLegalDocuments LegalDocument[]  @relation("LegalDocumentPublisher")
+
   @@index([role, status])
   @@index([phone])
   @@index([email])
@@ -324,6 +336,8 @@ model CustomerProfile {
   totalOrders       Int       @default(0)
   totalSpent        Decimal   @default(0) @db.Decimal(12, 2)
   codEnabled        Boolean   @default(true)
+  /// Set when the customer finishes the post-terms profile onboarding step.
+  profileCompletedAt DateTime?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -1048,4 +1062,53 @@ model Notification {
 
   @@index([userId, isRead])
   @@map("notifications")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TERMS & CONDITIONS / LEGAL DOCUMENTS
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Versioned legal document per audience. Publishing creates a new row and
+/// flips the previous active row off in one transaction, so every user of that
+/// audience must accept the new version before continuing.
+model LegalDocument {
+  id       String        @id @default(uuid()) @db.Uuid
+  audience TermsAudience
+  version  Int           @default(1)
+  title    String
+  summary  String?       @db.Text
+  content  String        @db.Text
+
+  isActive    Boolean   @default(false)
+  effectiveAt DateTime  @default(now())
+
+  publishedById String? @db.Uuid
+  publishedBy   User?   @relation("LegalDocumentPublisher", fields: [publishedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  acceptances TermsAcceptance[]
+
+  @@unique([audience, version])
+  @@index([audience, isActive])
+  @@map("legal_documents")
+}
+
+model TermsAcceptance {
+  id         String        @id @default(uuid()) @db.Uuid
+  userId     String        @db.Uuid
+  user       User          @relation("UserTermsAcceptances", fields: [userId], references: [id], onDelete: Cascade)
+  documentId String        @db.Uuid
+  document   LegalDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  audience   TermsAudience
+  version    Int
+  acceptedAt DateTime      @default(now())
+  ipAddress  String?
+  userAgent  String?
+
+  @@unique([userId, audience, version])
+  @@index([userId, audience])
+  @@index([documentId])
+  @@map("terms_acceptances")
 }

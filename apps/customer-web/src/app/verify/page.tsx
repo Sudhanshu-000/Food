@@ -14,6 +14,7 @@ import {
   Input,
   Logo,
   errorMessage,
+  postAuthPath,
   useAuth,
 } from '@ghar-ka-khana/web-kit';
 
@@ -89,10 +90,10 @@ function VerifyContent() {
     setDispatch(stored ?? null);
   }, [channel, pending, user, queryIdentifier]);
 
-  // If the server says the next step is not verification, go to the dashboard.
+  // Once verification is done, follow the server nextStep (terms → profile → dashboard).
   useEffect(() => {
     if (sessionStep && sessionStep !== 'VERIFY_MOBILE' && sessionStep !== 'VERIFY_EMAIL') {
-      if (user) router.replace('/dashboard');
+      if (user) router.replace(postAuthPath(sessionStep));
     }
   }, [sessionStep, user, router]);
 
@@ -145,7 +146,7 @@ function VerifyContent() {
       } catch {
         // ignore
       }
-      router.replace('/dashboard');
+      router.replace(postAuthPath(result.nextStep));
     } catch (err) {
       setError(errorMessage(err));
     } finally {

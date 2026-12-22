@@ -129,6 +129,8 @@ export interface AuthSessionResponse {
   nextStep?:
     | 'VERIFY_MOBILE'
     | 'VERIFY_EMAIL'
+    | 'ACCEPT_TERMS'
+    | 'COMPLETE_CUSTOMER_PROFILE'
     | 'COMPLETE_SELLER_PROFILE'
     | 'COMPLETE_DELIVERY_PROFILE'
     | 'WAIT_FOR_ADMIN_APPROVAL'

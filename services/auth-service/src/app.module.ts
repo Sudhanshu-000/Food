@@ -12,12 +12,22 @@ import { TokenService } from './auth/token.service';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { HealthController } from './health.controller';
+import { AdminLegalController } from './legal/admin-legal.controller';
+import { LegalController } from './legal/legal.controller';
+import { LegalService } from './legal/legal.service';
 import { PhotoSignatureService } from './profile/photo-signature.service';
 import { ProfileController } from './profile/profile.controller';
 import { ProfileService } from './profile/profile.service';
 
 @Module({
-  controllers: [HealthController, AuthController, ProfileController, AdminController],
+  controllers: [
+    HealthController,
+    AuthController,
+    ProfileController,
+    AdminController,
+    LegalController,
+    AdminLegalController,
+  ],
   providers: [
     PrismaService,
     RedisService,
@@ -32,6 +42,7 @@ import { ProfileService } from './profile/profile.service';
     ProfileService,
     PhotoSignatureService,
     AdminService,
+    LegalService,
   ],
 })
 export class AppModule {}

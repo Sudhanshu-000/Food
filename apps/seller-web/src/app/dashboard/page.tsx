@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   BadgeCheck,
   ChefHat,
@@ -47,6 +47,10 @@ function SellerDashboardShell() {
   const [refreshing, setRefreshing] = useState(false);
 
   const profile = (me?.profiles.seller as unknown as SellerProfileLite | null) ?? null;
+
+  useEffect(() => {
+    if (nextStep === 'ACCEPT_TERMS') router.replace('/terms');
+  }, [nextStep, router]);
 
   const handleLogout = async () => {
     await logout();
@@ -98,7 +102,17 @@ function SellerDashboardShell() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        {verificationStep ? (
+        {nextStep === 'ACCEPT_TERMS' ? (
+          <Card className="mx-auto max-w-2xl p-6">
+            <h1 className="text-xl font-bold text-stone-900">Terms &amp; Conditions accept karein</h1>
+            <p className="mt-1 text-sm text-stone-600">
+              Kitchen KYC shuru karne se pehle home chef Terms &amp; Conditions accept karna zaroori hai.
+            </p>
+            <Link href="/terms" className="mt-4 inline-block">
+              <Button>Open Terms &amp; Conditions</Button>
+            </Link>
+          </Card>
+        ) : verificationStep ? (
           <Card className="p-6">
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">

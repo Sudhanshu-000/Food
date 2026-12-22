@@ -13,6 +13,7 @@ import type {
   AuthSessionPayload,
   AuthSessionResponse,
   AuthenticatedUser,
+  TermsAudience,
   LoginInput,
   OtpDispatchResult,
   RegisterInput,
@@ -25,6 +26,14 @@ import { api } from './api';
 export interface MeResponse {
   user: AuthenticatedUser;
   nextStep: NonNullable<AuthSessionResponse['nextStep']>;
+  terms?: {
+    audience: TermsAudience;
+    accepted: boolean;
+    activeVersion: number;
+    acceptedVersion: number | null;
+    acceptedAt: string | null;
+    title: string;
+  } | null;
   wallet: { balance: number; currency: string; isFrozen: boolean } | null;
   profiles: {
     customer: Record<string, unknown> | null;

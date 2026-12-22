@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
+  UpsertCustomerProfileInput,
   UpsertDeliveryProfileInput,
   UpsertSellerProfileInput,
   UserRole,
@@ -38,6 +39,53 @@ export class ProfileService {
         'Verify both your mobile number and email before submitting KYC details',
       );
     }
+  }
+
+  /** Customer onboarding profile step, shown immediately after T&C acceptance. */
+  async upsertCustomerProfile(userId: string, input: UpsertCustomerProfileInput) {
+    await this.assertVerifiedSubmitter(userId, 'CUSTOMER');
+
+    let dateOfBirth: Date | null | undefined;
+    if (input.dateOfBirth) {
+      const parsed = new Date(`${input.dateOfBirth}T00:00:00.000Z`);
+      if (Number.isNaN(parsed.getTime())) {
+        throw ApiException.badRequest('VALIDATION_ERROR', 'Enter a valid date of birth');
+      }
+      const now = new Date();
+      const age = (now.getTime() - parsed.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
+      if (parsed.getTime() > now.getTime() || age > 120) {
+        throw ApiException.badRequest('VALIDATION_ERROR', 'Enter a valid date of birth');
+      }
+      dateOfBirth = parsed;
+    }
+
+    const profileData = {
+      dietaryPreference: input.dietaryPreference,
+      ...(input.gender !== undefined ? { gender: input.gender } : {}),
+      ...(dateOfBirth !== undefined ? { dateOfBirth } : {}),
+      preferredLanguage: input.preferredLanguage,
+      ...(input.profilePhotoUrl !== undefined ? { profilePhotoUrl: input.profilePhotoUrl } : {}),
+      profileCompletedAt: new Date(),
+    };
+
+    const saved = await this.prisma.$transaction(async (tx) => {
+      if (input.name) {
+        await tx.user.update({ where: { id: userId }, data: { name: input.name } });
+      }
+      return tx.customerProfile.upsert({
+        where: { userId },
+        create: { userId, ...profileData },
+        update: profileData,
+      });
+    });
+
+    return {
+      profile: {
+        ...saved,
+        profileCompletedAt: saved.profileCompletedAt?.toISOString() ?? null,
+      },
+      completed: true,
+    };
   }
 
   async upsertSellerProfile(
