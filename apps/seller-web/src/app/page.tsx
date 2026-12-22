@@ -29,11 +29,11 @@ export default function SellerLandingPage() {
             <ChefHat className="h-3.5 w-3.5" /> Home chef partner program
           </span>
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-stone-900 text-balance md:text-5xl">
-            Apne ghar ka khana, <span className="text-orange-600">apne area ke logon tak</span>.
+            Your home-cooked food, <span className="text-orange-600">delivered to people in your area</span>.
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-600">
-            Aapke 2 KM radius ke customers ko roz fresh home-cooked meals bechein. Hum orders, payment,
-            delivery aur customer support sambhalte hain — aap sirf khana banayein.
+            Sell fresh home-cooked meals every day to customers within your 2 KM radius. We handle orders, payment,
+            delivery, and customer support — you just cook.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
@@ -50,7 +50,7 @@ export default function SellerLandingPage() {
             </Link>
           </div>
           <p className="mt-4 text-xs text-stone-500">
-            Customer hain? Customer web app ya mobile app se order karein.
+            Are you a customer? Place orders from the Customer web app or mobile app.
           </p>
         </div>
 
@@ -58,23 +58,23 @@ export default function SellerLandingPage() {
           {[
             {
               icon: MapPin,
-              title: 'Sirf 2 KM, zero confusion',
-              text: 'Aapke area ke hi customers dikhte hain — delivery fast aur food garam rehta hai.',
+              title: 'Only 2 KM, zero confusion',
+              text: 'You only see customers in your area — delivery is fast and the food stays hot.',
             },
             {
               icon: Camera,
               title: 'Live camera verification',
-              text: 'Kitchen, dish aur ID photos sirf live camera se — trust aur hygiene dono strong.',
+              text: 'Kitchen, dish, and ID photos only from the live camera — strong trust and hygiene.',
             },
             {
               icon: BadgeIndianRupee,
               title: 'Transparent earnings',
-              text: 'Har order ki commission, payout aur settlement dashboard mein saaf dikhti hai.',
+              text: 'Commission, payout, and settlement for every order are clearly visible in the dashboard.',
             },
             {
               icon: Clock,
-              title: 'Aapke time par',
-              text: 'Kitchen ONLINE/OFFLINE toggle karein, order accept/reject ka poora control aapke paas.',
+              title: 'On your schedule',
+              text: 'Toggle your kitchen ONLINE/OFFLINE, with full control over accepting or rejecting orders.',
             },
           ].map((feature) => (
             <div key={feature.title} className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
@@ -88,13 +88,13 @@ export default function SellerLandingPage() {
 
       <section className="border-t border-stone-200 bg-white py-10">
         <div className="mx-auto max-w-4xl px-4">
-          <h2 className="text-center text-xl font-bold text-stone-900">Kaise shuru karein?</h2>
+          <h2 className="text-center text-xl font-bold text-stone-900">How to get started?</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-4">
             {[
-              'Seller account banayein aur email + mobile OTP verify karein.',
-              'Kitchen profile (KYC) submit karein — live camera photos ke saath.',
-              'Admin approval ke baad dishes add karein aur kitchen ONLINE karein.',
-              'Orders accept karein, khana banayein aur rider ko handover karein.',
+              'Create a seller account and verify your email and mobile with OTP.',
+              'Submit your kitchen profile (KYC) with live camera photos.',
+              'After admin approval, add dishes and set your kitchen ONLINE.',
+              'Accept orders, cook the food, and hand it over to the rider.',
             ].map((step, index) => (
               <div key={step} className="rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700">
                 <div className="mb-2 flex items-center gap-2 font-semibold text-orange-700">

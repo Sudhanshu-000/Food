@@ -3,7 +3,7 @@ import { AuthProvider } from '@ghar-ka-khana/web-kit';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Ghar Ka Khana — Ghar jaisa khana, 2 km ke andar',
+  title: 'Ghar Ka Khana — Home-style food, within 2 km',
   description:
     'Order fresh home-cooked meals from verified home chefs near you. Only within 2 KM — hot, hygienic and made with love.',
 };

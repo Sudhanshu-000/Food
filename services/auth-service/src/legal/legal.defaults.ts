@@ -7,111 +7,111 @@ export interface DefaultLegalDocument {
   content: string;
 }
 
-const COMMON = `Ghar Ka Khana ek hyperlocal home-cooked food marketplace hai jo customers ko unke 2 KM radius ke verified home kitchens se fresh khana deliver karta hai.
+const COMMON = `Ghar Ka Khana is a hyperlocal home-cooked food marketplace that delivers fresh meals from verified home kitchens to customers within a hard-capped 2 KM radius.
 
-1. Platform ki bhoomika
-Ghar Ka Khana sirf customers, home chefs (sellers) aur delivery partners ko jodne wala platform hai. Khana home chefs khud apne ghar par banate hain aur uski quality, hygiene aur ingredients ke liye home chef zimmedar hai.
+1. Role of the platform
+Ghar Ka Khana is only a marketplace that connects customers, home chefs (sellers), and delivery partners. Food is prepared by home chefs in their own homes, and the home chef is responsible for its quality, hygiene, and ingredients.
 
 2. 2 KM radius service
-Delivery sirf hard-capped 2 KM radius ke andar hoti hai. Aapke area ke bahar ke kitchens ya customers ko service nahi di jayegi.
+Delivery is available only within the hard-capped 2 KM radius. Kitchens and customers outside your area will not be served.
 
-3. Account aur verification
-Sahi email, mobile number aur details dena zaroori hai. Mobile aur email OTP verification ke bina account poora active nahi hoga. Ek se zyada fake accounts, galat information ya kisi aur ki identity use karna strictly prohibited hai.
+3. Account and verification
+You must provide a correct email address, mobile number, and accurate details. An account is not fully active until both mobile and email OTP verification are complete. Creating multiple fake accounts, submitting false information, or using someone else's identity is strictly prohibited.
 
 4. Payments
-Online payment Razorpay (UPI, cards, netbanking), wallet aur Cash on Delivery (COD) supported hain. COD admin setting se kuch pincodes par band ho sakta hai. Refund policy: cancelled ya failed eligible orders ka refund original payment method ya wallet me platform rules ke hisaab se hota hai.
+Online payments are supported through Razorpay (UPI, cards, netbanking), along with wallet payments and Cash on Delivery (COD). COD may be disabled for certain pincodes by admin settings. Refund policy: eligible cancelled or failed orders are refunded to the original payment method or wallet according to platform rules.
 
 5. Privacy
-Aapki personal information sirf order fulfilment, support aur legal compliance ke liye use hoti hai. Seller ka exact address customer ko kabhi nahi dikhaya jata. Delivery partner ko sirf assigned order ke pickup aur drop address milte hain.
+Your personal information is used only for order fulfilment, support, and legal compliance. A seller's exact address is never shown to customers. Delivery partners receive only the pickup and drop addresses for their assigned orders.
 
 6. Prohibited conduct
-Fraud, abusive behaviour, harassment, fake reviews, spam, platform ko bypass karke direct deal karna, ya kisi bhi tarah ka illegal kaam strictly prohibited hai. Aise accounts suspend ya delete kiye ja sakte hain.
+Fraud, abusive behaviour, harassment, fake reviews, spam, bypassing the platform to make direct deals, or any illegal activity is strictly prohibited. Such accounts may be suspended or deleted.
 
 7. Changes to terms
-Admin samay-samay par in Terms & Conditions ko update kar sakta hai. Naya version publish hone par aapko use accept karna hoga, tabhi aap platform use kar payenge.
+The admin may update these Terms & Conditions from time to time. When a new version is published, you must accept it before you can continue using the platform.
 
 8. Support
-Kisi bhi problem, order issue ya safety concern ke liye app me support ticket banayein ya platform support number par contact karein.`;
+For any problem, order issue, or safety concern, create a support ticket in the app or contact the platform support number.`;
 
 export const DEFAULT_LEGAL_DOCUMENTS: DefaultLegalDocument[] = [
   {
     audience: 'CUSTOMER',
     title: 'Customer Terms & Conditions',
-    summary: 'Customer (client) ke liye order, payment, delivery, refund aur privacy rules.',
+    summary: 'Order, payment, delivery, refund, and privacy rules for customers (clients).',
     content: `# Customer Terms & Conditions
 
 ${COMMON}
 
-9. Customer ke liye extra rules
-- Order place karte waqt sahi delivery address, landmark aur contact number dena aapki zimmedari hai. Galat address ki wajah se delivery fail hone par refund platform policy ke hisaab se hoga.
-- Order confirm hone ke baad kitchen ko use accept ya reject karne ka time milta hai. Reject hone par paid amount refund ya wallet me wapas kiya jayega.
-- Cancellation policy kitchen ke accept karne se pehle aur baad me alag ho sakti hai. Ready ya out-for-delivery order cancel karne par charges lag sakte hain.
-- Food allergy ya special dietary requirement ho to order note me clearly likhein. Home-cooked food me traces of allergens ho sakte hain.
-- Delivery OTP ya contactless delivery instructions delivery partner ko share karein. Order receive karne ke baad timing, packaging ya quality ki problem 24 ghante ke andar report karein.
-- Rating aur review sirf sachhi experience ke basis par dein. Fake ya abusive reviews remove kiye ja sakte hain.
-- Wallet balance, cashback aur coupons platform rules ke hisaab se use hote hain. Coupons ka misuse karne par account suspend ho sakta hai.
+9. Additional rules for customers
+- When placing an order, you are responsible for providing the correct delivery address, landmark, and contact number. If a delivery fails because of an incorrect address, any refund will follow the platform policy.
+- After an order is confirmed, the kitchen gets time to accept or reject it. If the order is rejected, the paid amount will be refunded to the original payment method or wallet.
+- The cancellation policy may differ before and after the kitchen accepts the order. Charges may apply if a ready or out-for-delivery order is cancelled.
+- If you have a food allergy or a special dietary requirement, state it clearly in the order note. Home-cooked food may contain traces of allergens.
+- Share the delivery OTP or contactless delivery instructions with the delivery partner. If there is an issue with timing, packaging, or quality after receiving the order, report it within 24 hours.
+- Give ratings and reviews based only on your genuine experience. Fake or abusive reviews may be removed.
+- Wallet balance, cashback, and coupons are used according to platform rules. Misusing coupons may lead to account suspension.
 
-Terms accept karke aap confirm karte hain ki aapne ye rules padh liye hain aur aap inka palan karenge.`,
+By accepting these terms, you confirm that you have read these rules and will follow them.`,
   },
   {
     audience: 'SELLER',
     title: 'Home Chef (Seller) Terms & Conditions',
-    summary: 'Home chefs ke liye KYC, hygiene, menu, orders, commission aur payout rules.',
+    summary: 'KYC, hygiene, menu, orders, commission, and payout rules for home chefs.',
     content: `# Home Chef (Seller) Terms & Conditions
 
 ${COMMON}
 
-9. Home chef ke liye extra rules
-- Aapko admin dwara kitchen KYC approve hone ke baad hi live jaana hoga. Live-camera se li gayi asli kitchen, profile, govt ID aur FSSAI (agar applicable ho) photos upload karna zaroori hai. Gallery se li gayi purani photos allowed nahi hain.
-- Kitchen ki hygiene, safai, fresh ingredients, packaging aur food safety ke liye aap 100% zimmedar hain. FSSAI aur local food safety laws ka palan karna aapki zimmedari hai.
-- Menu me dish ka sahi naam, price, food type (Veg/Non-Veg/Egg/Vegan), ingredients aur preparation time likhna zaroori hai. Photos live-camera se li gayi honi chahiye.
-- Har dish admin approval ke baad hi customers ko dikhegi. Admin kisi bhi dish ya kitchen profile ko reject, suspend ya archive kar sakta hai.
-- Order aane par seller response timeout ke andar accept ya reject karein. Baar-baar order reject karne ya kitchen band rakhne par rating aur visibility par asar padega.
-- Available portions, daily order limit aur kitchen ONLINE/OFFLINE status honestly update karein. Order accept hone ke baad stock reduce hota hai aur reject/cancel par wapas add hota hai.
-- Platform commission order value par platform setting ke hisaab se katega. Seller earnings wallet me credit hote hain aur payout request admin approval ke baad process hoti hai.
-- Customer ka exact address, phone number ya personal details platform ke bahar share karna ya direct deal karna strictly prohibited hai. Customer se sirf platform ke through baat karein.
-- Galat KYC, fake food photos, expired ingredients, hygiene violation ya customer complaints par kitchen suspend ya permanently ban ki ja sakti hai aur pending payout roka ja sakta hai.
+9. Additional rules for home chefs
+- You may go live only after the admin approves your kitchen KYC. You must upload genuine kitchen, profile, government ID, and FSSAI (if applicable) photos captured with the live camera. Old photos selected from the gallery are not allowed.
+- You are 100% responsible for kitchen hygiene, cleanliness, fresh ingredients, packaging, and food safety. Complying with FSSAI and local food safety laws is your responsibility.
+- Every menu dish must include an accurate name, price, food type (Veg/Non-Veg/Egg/Vegan), ingredients, and preparation time. Photos must be captured with the live camera.
+- Each dish is shown to customers only after admin approval. The admin may reject, suspend, or archive any dish or kitchen profile.
+- When an order arrives, accept or reject it within the seller response timeout. Repeatedly rejecting orders or keeping the kitchen closed will affect your rating and visibility.
+- Update available portions, daily order limits, and kitchen ONLINE/OFFLINE status honestly. Stock is reduced when an order is accepted and added back when it is rejected or cancelled.
+- Platform commission is deducted from the order value according to platform settings. Seller earnings are credited to the wallet, and payout requests are processed after admin approval.
+- Sharing a customer's exact address, phone number, or personal details outside the platform, or making direct deals, is strictly prohibited. Communicate with customers only through the platform.
+- False KYC details, fake food photos, expired ingredients, hygiene violations, or customer complaints may result in the kitchen being suspended or permanently banned and pending payouts being held.
 
-Terms accept karke aap confirm karte hain ki aap in sabhi seller rules ka palan karenge.`,
+By accepting these terms, you confirm that you will follow all of these seller rules.`,
   },
   {
     audience: 'DELIVERY_PARTNER',
     title: 'Delivery Partner Terms & Conditions',
-    summary: 'Delivery partners ke liye KYC, safety, pickup/drop, privacy aur earnings rules.',
+    summary: 'KYC, safety, pickup/drop, privacy, and earnings rules for delivery partners.',
     content: `# Delivery Partner Terms & Conditions
 
 ${COMMON}
 
-9. Delivery partner ke liye extra rules
-- Delivery ka kaam shuru karne se pehle admin dwara aapki KYC approve hona zaroori hai. Live-camera se profile photo, driving license, govt ID aur payout details submit karein.
-- Aapko valid driving license, vehicle documents aur bike/car insurance (agar applicable ho) current rakhne honge. Bina valid license ya vehicle ke delivery karna allowed nahi hai.
-- Pickup ke waqt sealed packaged order seller se verify karein. Order me kuch missing ya damaged lage to turant support ko report karein; customer ko galat order deliver na karein.
-- Customer ka exact address, phone number aur order details sirf assigned delivery ke liye use karein. Kisi third party ko share karna, screenshot lena ya platform ke bahar direct deal karna strictly prohibited hai.
-- Delivery ke waqt customer se delivery OTP verify karein aur order deliver hone par status app me update karein. Delivery proof ke liye live photo / OTP verification lag sakta hai.
-- Rider app me ONLINE/OFFLINE status aur location accurately rakhein. Fake location, multiple accounts ya order accept karke deliver na karna fraud maana jayega.
-- Customer, seller aur support ke saath respectful behaviour rakhein. Kisi bhi tarah ki harassment, abuse ya misbehaviour par account turant suspend hoga.
-- Rider earnings delivered orders ke hisaab se wallet me credit hote hain. Payout request admin approval aur verification ke baad process hoti hai.
-- Accident, vehicle breakdown ya emergency me turant support ko inform karein. Apni aur doosron ki safety sabse pehle hai.
+9. Additional rules for delivery partners
+- Your KYC must be approved by the admin before you start making deliveries. Submit your profile photo, driving license, government ID, and payout details using the live camera.
+- You must keep a valid driving license, vehicle documents, and bike/car insurance (if applicable) up to date. Delivering without a valid license or vehicle is not allowed.
+- Verify the sealed, packaged order with the seller at pickup. If anything is missing or damaged, report it to support immediately; do not deliver an incorrect order to the customer.
+- Use the customer's exact address, phone number, and order details only for the assigned delivery. Sharing them with any third party, taking screenshots, or making direct deals outside the platform is strictly prohibited.
+- Verify the delivery OTP with the customer at delivery and update the order status in the app once delivered. Live photo or OTP verification may be required as delivery proof.
+- Keep your ONLINE/OFFLINE status and location accurate in the rider app. Fake locations, multiple accounts, or accepting orders without delivering them will be treated as fraud.
+- Be respectful towards customers, sellers, and support. Any form of harassment, abuse, or misbehaviour will result in immediate account suspension.
+- Rider earnings are credited to the wallet based on delivered orders. Payout requests are processed after admin approval and verification.
+- Inform support immediately in case of an accident, vehicle breakdown, or emergency. Your safety and the safety of others comes first.
 
-Terms accept karke aap confirm karte hain ki aap in sabhi delivery partner rules ka palan karenge.`,
+By accepting these terms, you confirm that you will follow all of these delivery partner rules.`,
   },
   {
     audience: 'ADMIN',
     title: 'Admin & Support Terms of Use',
-    summary: 'Admin, super-admin aur support team ke liye access, privacy aur data rules.',
+    summary: 'Access, privacy, and data rules for admins, super admins, and the support team.',
     content: `# Admin & Support Terms of Use
 
 ${COMMON}
 
-9. Admin aur support team ke liye extra rules
-- Admin dashboard ka access sirf authorized ADMIN aur SUPER_ADMIN users ko hai. Apna login password aur session kisi ke saath share na karein.
-- Admin users customer, seller, delivery partner aur order data dekhte hain. Ye data sirf platform operations, KYC verification, order support aur legal compliance ke liye use kiya jayega.
-- Seller exact address, customer exact address aur phone numbers sirf zarurat ke hisaab se dekhein aur kisi external person ko share na karein.
-- KYC approve, reject ya suspend karne se pehle submitted documents aur details dhyan se verify karein. Galat approval ya biased decision platform policy ka violation hai.
-- Terms & Conditions publish karte waqt sahi audience select karein. Naya version publish hone par us audience ke sabhi users ko dobara accept karna hoga.
-- Coupons, payouts, refunds aur platform settings me changes business rules aur senior approval ke hisaab se karein.
-- Suspicious activity, data leak ya security incident turant report karein. Kisi bhi user ka private data download karke personal use karna strictly prohibited hai.
+9. Additional rules for admins and the support team
+- Access to the admin dashboard is limited to authorized ADMIN and SUPER_ADMIN users. Never share your login password or session with anyone.
+- Admin users can view customer, seller, delivery partner, and order data. This data must be used only for platform operations, KYC verification, order support, and legal compliance.
+- View seller exact addresses, customer exact addresses, and phone numbers only when necessary, and never share them with external persons.
+- Carefully verify submitted documents and details before approving, rejecting, or suspending KYC. Incorrect approvals or biased decisions violate platform policy.
+- Select the correct audience when publishing Terms & Conditions. When a new version is published, all users in that audience must accept it again.
+- Make changes to coupons, payouts, refunds, and platform settings according to business rules and senior approval.
+- Report suspicious activity, data leaks, or security incidents immediately. Downloading any user's private data for personal use is strictly prohibited.
 
-Terms accept karke aap confirm karte hain ki aap admin access aur user data ko puri zimmedari se use karenge.`,
+By accepting these terms, you confirm that you will use admin access and user data with full responsibility.`,
   },
 ];

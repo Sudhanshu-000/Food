@@ -60,7 +60,7 @@ export function SellerOrders() {
           ? { estimatedPrepMinutes: 30 }
           : { reason: 'Kitchen is currently unavailable' }),
       });
-      setNotice(action === 'ACCEPT' ? 'Order accept ho gaya — khana banana shuru karein.' : 'Order reject kar diya gaya.');
+      setNotice(action === 'ACCEPT' ? 'Order accepted — start preparing the food.' : 'Order rejected.');
       await load(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -79,11 +79,11 @@ export function SellerOrders() {
         ...(note ? { note } : {}),
       });
       const labels: Record<string, string> = {
-        PREPARING: 'Order preparing mein hai.',
-        READY_FOR_PICKUP: 'Order ready for pickup — rider ka wait karein.',
-        CANCELLED_BY_SELLER: 'Order cancel kar diya gaya.',
+        PREPARING: 'Order is being prepared.',
+        READY_FOR_PICKUP: 'Order is ready for pickup — wait for the rider.',
+        CANCELLED_BY_SELLER: 'Order cancelled by the seller.',
       };
-      setNotice(labels[status] ?? 'Order status update ho gaya.');
+      setNotice(labels[status] ?? 'Order status updated.');
       await load(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -96,7 +96,7 @@ export function SellerOrders() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-stone-600">
-          Naye orders har 20 seconds mein auto-refresh hote hain. Pending order jaldi accept/reject karein.
+          New orders auto-refresh every 20 seconds. Accept or reject pending orders promptly.
         </p>
         <Button variant="outline" size="sm" onClick={() => void load(true)} loading={refreshing}>
           <RefreshCw className="h-4 w-4" /> Refresh
@@ -107,13 +107,13 @@ export function SellerOrders() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {loading ? (
-        <Spinner label="Orders load ho rahe hain…" />
+        <Spinner label="Loading orders…" />
       ) : orders.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
           <Timer className="h-10 w-10 text-orange-400" />
-          <p className="font-semibold text-stone-900">Abhi koi order nahi aaya</p>
+          <p className="font-semibold text-stone-900">No orders yet</p>
           <p className="max-w-sm text-sm text-stone-600">
-            Jab customer order karega, yahan turant dikhega. Kitchen ONLINE rakhna na bhoolein.
+            When a customer places an order, it will appear here immediately. Remember to keep your kitchen ONLINE.
           </p>
         </Card>
       ) : (
@@ -242,7 +242,7 @@ export function SellerOrders() {
                     )}
                     {order.status === 'READY_FOR_PICKUP' && (
                       <p className="text-xs font-medium text-blue-700">
-                        Pack kar dein — rider pickup ke liye aa raha hai.
+                        Pack the order — the rider is on the way for pickup.
                       </p>
                     )}
                     {['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP'].includes(order.status) && (

@@ -67,9 +67,9 @@ function DashboardShell() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         {nextStep === 'ACCEPT_TERMS' ? (
           <Card className="mx-auto max-w-2xl p-6">
-            <h1 className="text-xl font-bold text-stone-900">Terms &amp; Conditions accept karein</h1>
+            <h1 className="text-xl font-bold text-stone-900">Accept Terms &amp; Conditions</h1>
             <p className="mt-1 text-sm text-stone-600">
-              Aage badhne ke liye customer Terms &amp; Conditions accept karna zaroori hai.
+              You must accept the customer Terms &amp; Conditions to continue.
             </p>
             <Link href="/terms" className="mt-4 inline-block">
               <Button>Open Terms &amp; Conditions</Button>
@@ -82,10 +82,10 @@ function DashboardShell() {
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-              Namaste, {user?.name?.split(' ')[0] ?? 'ji'} 👋
+              Hello, {user?.name?.split(' ')[0] ?? 'there'} 👋
             </h1>
             <p className="mt-1 text-sm text-stone-600">
-              Aapke 2 KM radius ke home kitchens — fresh, hygienic aur ghar jaisa khana.
+              Home kitchens within your 2 KM radius — fresh, hygienic, home-style food.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -110,7 +110,7 @@ function DashboardShell() {
                 Verify now
               </Link>
             ) : (
-              'Mobile app / seller dashboard se profile complete karein.'
+              'Complete your profile from the mobile app or seller dashboard.'
             )}
           </Alert>
         )}

@@ -87,17 +87,17 @@ export function TermsTab() {
     setError(null);
     setInfo(null);
     if (title.trim().length < 3) {
-      setError('Title kam se kam 3 characters ka hona chahiye.');
+      setError('Title must be at least 3 characters.');
       return;
     }
     if (content.trim().length < 20) {
-      setError('Terms content kam se kam 20 characters ka hona chahiye.');
+      setError('Terms content must be at least 20 characters.');
       return;
     }
     const label = TERMS_AUDIENCE_LABELS[audience];
     if (
       !window.confirm(
-        `Publish new version for ${label}? Is audience ke sabhi users ko naya version dobara accept karna hoga.`,
+        `Publish a new version for ${label}? All users in this audience will need to accept the new version again.`,
       )
     ) {
       return;
@@ -110,7 +110,7 @@ export function TermsTab() {
         summary: summary.trim() || undefined,
         content: content.trim(),
       });
-      setInfo(`${label} ke liye version v${created.version} publish ho gaya. Users ko dobara accept karna hoga.`);
+      setInfo(`Version v${created.version} has been published for ${label}. Users will need to accept it again.`);
       await load(audience);
     } catch (err) {
       setError(errorMessage(err));
@@ -127,7 +127,7 @@ export function TermsTab() {
     setActivatingId(doc.id);
     try {
       await api.post(`/admin/legal-documents/${doc.id}/activate`, {});
-      setInfo(`Version v${doc.version} ${label} ke liye active kar diya gaya.`);
+      setInfo(`Version v${doc.version} is now active for ${label}.`);
       await load(audience);
     } catch (err) {
       setError(errorMessage(err));
@@ -143,9 +143,9 @@ export function TermsTab() {
           <FileText className="h-5 w-5 text-orange-600" /> Terms &amp; Conditions manager
         </h2>
         <p className="mt-1 text-sm text-stone-600">
-          Har role (customer / seller / delivery partner / admin) ke liye T&amp;C content yahan se
-          customize karein. Naya version publish hone par us role ke sabhi verified users ko OTP ke baad
-          naya T&amp;C accept karna hoga, uske baad hi profile step ya dashboard khulega.
+          Customize the T&amp;C content for each role (customer / seller / delivery partner / admin) here.
+          When a new version is published, all verified users in that role must accept the new T&amp;C after OTP
+          verification, and only then will their profile step or dashboard open.
         </p>
       </div>
 
@@ -171,7 +171,7 @@ export function TermsTab() {
 
       {loading && docs.length === 0 ? (
         <Card className="flex items-center justify-center gap-3 p-10 text-stone-600">
-          <Spinner /> <span className="text-sm">Legal documents load ho rahe hain...</span>
+          <Spinner /> <span className="text-sm">Loading legal documents...</span>
         </Card>
       ) : (
         <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
@@ -188,7 +188,7 @@ export function TermsTab() {
                     {activeDoc.acceptanceCount ?? 0} acceptances
                   </p>
                 ) : (
-                  <p className="mt-0.5 text-xs text-amber-700">Koi active document nahi mila.</p>
+                  <p className="mt-0.5 text-xs text-amber-700">No active document found.</p>
                 )}
               </div>
               {activeDoc && <Badge tone="green">LIVE v{activeDoc.version}</Badge>}
@@ -209,7 +209,7 @@ export function TermsTab() {
                   id="legal-summary"
                   value={summary}
                   onChange={(event) => setSummary(event.target.value)}
-                  placeholder="Order, payment, delivery, refund aur privacy rules."
+                  placeholder="Order, payment, delivery, refund, and privacy rules."
                 />
               </Field>
 
@@ -228,7 +228,7 @@ export function TermsTab() {
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-stone-500">
-                  Editing active v{activeDoc?.version ?? '-'} · Publish karne par naya version create hoga.
+                  Editing active v{activeDoc?.version ?? '-'} · Publishing will create a new version.
                 </p>
                 <Button onClick={() => void publish()} loading={busy} disabled={!dirty}>
                   <Send className="h-4 w-4" /> Publish new version
@@ -243,11 +243,11 @@ export function TermsTab() {
                 <History className="h-4 w-4 text-orange-600" /> Version history
               </h3>
               <p className="mt-1 text-xs text-stone-500">
-                Purana version dobara activate karke rollback kar sakte hain.
+                You can roll back by activating an older version again.
               </p>
               <div className="mt-4 space-y-3">
                 {history.length === 0 && (
-                  <p className="text-sm text-stone-500">Abhi koi version nahi hai.</p>
+                  <p className="text-sm text-stone-500">No versions yet.</p>
                 )}
                 {history.map((doc) => (
                   <div
@@ -287,14 +287,14 @@ export function TermsTab() {
 
             <Card className="p-5">
               <h3 className="flex items-center gap-2 font-semibold text-stone-900">
-                <Save className="h-4 w-4 text-orange-600" /> Kaise kaam karta hai?
+                <Save className="h-4 w-4 text-orange-600" /> How it works
               </h3>
               <ul className="mt-3 space-y-2 text-sm leading-relaxed text-stone-600">
-                <li>1. User mobile + email OTP verify karta hai.</li>
-                <li>2. Server check karta hai ki us role ka active T&amp;C version accept hua hai ya nahi.</li>
-                <li>3. Nahi to app user ko Terms page par bhejta hai.</li>
-                <li>4. Accept karne ke baad hi customer profile / seller KYC step khulta hai.</li>
-                <li>5. Aap naya version publish karte hain to sabhi users ko dobara accept karna hoga.</li>
+                <li>1. The user verifies their mobile number and email with OTP.</li>
+                <li>2. The server checks whether the user has accepted the active T&amp;C version for their role.</li>
+                <li>3. If not, the app redirects the user to the Terms page.</li>
+                <li>4. The customer profile or seller KYC step opens only after acceptance.</li>
+                <li>5. When you publish a new version, all users must accept it again.</li>
               </ul>
             </Card>
           </div>

@@ -14,7 +14,7 @@ function AdminTermsContent() {
             <Logo />
           </Link>
           <p className="text-sm text-stone-600">
-            Admin dashboard use karne se pehle Admin Terms of Use accept karein.
+            Accept the Admin Terms of Use before using the admin dashboard.
           </p>
         </div>
         <TermsAcceptance

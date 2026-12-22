@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@ghar-ka-khana/database';
 import type {
+  AdminCreateUserInput,
   AdminUpdateUserInput,
   AdminSellerDecisionInput,
   UserRole,
@@ -84,6 +85,53 @@ export class AdminService {
       this.prisma.user.count({ where }),
     ]);
     return buildPaginated(items, total, query.page, query.limit);
+  }
+
+  async createUser(adminId: string, input: AdminCreateUserInput) {
+    const email = input.email.toLowerCase();
+    const phone = normalizeIndianPhone(input.phone);
+
+    const existing = await this.prisma.user.findFirst({
+      where: { OR: [{ email }, { phone }] },
+      select: { email: true, phone: true },
+    });
+    if (existing) {
+      const field = existing.email === email ? 'email address' : 'mobile number';
+      throw ApiException.conflict('CONFLICT', `An account with this ${field} already exists.`);
+    }
+
+    const rounds = getEnvNumber('BCRYPT_ROUNDS', 12);
+    const passwordHash = await bcrypt.hash(input.password, rounds);
+    const now = new Date();
+
+    const created = await this.prisma.user.create({
+      data: {
+        name: input.name.trim(),
+        email,
+        phone,
+        passwordHash,
+        role: input.role,
+        status: input.status,
+        emailVerifiedAt: input.emailVerified ? now : null,
+        phoneVerifiedAt: input.phoneVerified ? now : null,
+        deletedAt: input.status === 'DELETED' ? now : null,
+        ...(input.role === 'CUSTOMER' ? { customerProfile: { create: {} } } : {}),
+        ...(input.role === 'DELIVERY_PARTNER' ? { deliveryProfile: { create: {} } } : {}),
+      },
+      select: this.safeUserSelect,
+    });
+
+    if (input.status !== 'DELETED') {
+      await sendNotification(this.prisma, {
+        userId: created.id,
+        type: 'ACCOUNT',
+        title: 'Welcome to Ghar Ka Khana',
+        body: 'Your account has been created by the Ghar Ka Khana team. Sign in with the temporary password shared with you and change it from settings.',
+        data: { createdBy: adminId, role: input.role },
+      });
+    }
+
+    return created;
   }
 
   async updateUser(adminId: string, userId: string, input: AdminUpdateUserInput) {

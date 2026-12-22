@@ -104,9 +104,9 @@ function SellerDashboardShell() {
       <main className="mx-auto max-w-6xl px-4 py-6">
         {nextStep === 'ACCEPT_TERMS' ? (
           <Card className="mx-auto max-w-2xl p-6">
-            <h1 className="text-xl font-bold text-stone-900">Terms &amp; Conditions accept karein</h1>
+            <h1 className="text-xl font-bold text-stone-900">Accept Terms &amp; Conditions</h1>
             <p className="mt-1 text-sm text-stone-600">
-              Kitchen KYC shuru karne se pehle home chef Terms &amp; Conditions accept karna zaroori hai.
+              You must accept the home chef Terms &amp; Conditions before starting kitchen KYC.
             </p>
             <Link href="/terms" className="mt-4 inline-block">
               <Button>Open Terms &amp; Conditions</Button>
@@ -121,7 +121,7 @@ function SellerDashboardShell() {
               <div>
                 <h1 className="text-xl font-bold text-stone-900">{nextStepLabel(verificationStep)}</h1>
                 <p className="mt-1 text-sm text-stone-600">
-                  Kitchen profile submit karne se pehle email aur mobile dono verify karna zaroori hai.
+                  You must verify both your email and mobile before submitting your kitchen profile.
                 </p>
                 <Link href={`/verify?step=${verificationStep}`} className="mt-4 inline-block">
                   <Button>Verify now</Button>
@@ -138,8 +138,8 @@ function SellerDashboardShell() {
               <div>
                 <h1 className="text-xl font-bold text-stone-900">Kitchen suspended</h1>
                 <p className="mt-1 text-sm text-stone-600">
-                  Aapka kitchen admin dwara suspend kar diya gaya hai. Details ke liye support se contact
-                  karein.
+                  Your kitchen has been suspended by an admin. Contact support for
+                  details.
                 </p>
               </div>
             </div>
@@ -148,16 +148,16 @@ function SellerDashboardShell() {
           <div className="space-y-5">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                {rejected ? 'KYC resubmit karein' : 'Apna kitchen profile complete karein'}
+                {rejected ? 'Resubmit your KYC' : 'Complete your kitchen profile'}
               </h1>
               <p className="mt-1 text-sm text-stone-600">
                 {nextStepLabel(rejected ? 'COMPLETE_SELLER_PROFILE' : nextStep ?? 'COMPLETE_SELLER_PROFILE')}
               </p>
             </div>
             {rejected && (
-              <Alert tone="error" title="Admin ne profile reject ki">
+              <Alert tone="error" title="Admin rejected your profile">
                 {(profile as SellerProfileLite | null)?.rejectionReason ||
-                  'Details verify karke sahi jaankari aur fresh live photos ke saath dobara submit karein.'}
+                  'Verify the details and resubmit with correct information and fresh live photos.'}
               </Alert>
             )}
             <KycForm submittingLabel={rejected ? 'Resubmit kitchen for approval' : 'Submit kitchen for admin approval'} />
@@ -167,7 +167,7 @@ function SellerDashboardShell() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-                  Admin approval pending hai
+                  Admin approval is pending
                 </h1>
                 <p className="mt-1 text-sm text-stone-600">
                   {profile.kitchenName} · {profile.areaName}, {profile.city}
@@ -177,9 +177,9 @@ function SellerDashboardShell() {
                 <RefreshCw className="h-4 w-4" /> Check status
               </Button>
             </div>
-            <Alert tone="warning" title="Kitchen abhi live nahi hai">
-              Admin aapka KYC verify karega. Approve hone ke baad aap Kitchen tab se status ONLINE karke
-              customers ko dikhna shuru karenge. Aapko email/notification bhi milega.
+            <Alert tone="warning" title="Your kitchen is not live yet">
+              An admin will verify your KYC. After approval, set your status to ONLINE from the Kitchen tab
+              to start appearing to customers. You will also receive an email/notification.
             </Alert>
             <Card className="p-5">
               <h2 className="flex items-center gap-2 font-semibold text-stone-900">
@@ -282,7 +282,7 @@ function SellerDashboardShell() {
         ) : (
           <Card className="flex flex-col items-center gap-3 p-10 text-center">
             <Clock className="h-8 w-8 text-orange-400" />
-            <p className="font-semibold text-stone-900">Profile status load ho raha hai</p>
+            <p className="font-semibold text-stone-900">Loading profile status</p>
             <Button variant="outline" onClick={() => void refresh()} loading={refreshing}>
               <RefreshCw className="h-4 w-4" /> Refresh
             </Button>

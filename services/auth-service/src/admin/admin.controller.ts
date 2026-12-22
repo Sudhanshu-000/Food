@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import {
+  adminCreateUserSchema,
   adminResetPasswordSchema,
   adminSellerDecisionSchema,
   adminUpdateUserSchema,
@@ -8,6 +9,7 @@ import {
   approvalQueueQuerySchema,
   sellerIdParamSchema,
   userIdParamSchema,
+  type AdminCreateUserInput,
   type AdminSellerDecisionInput,
   type AdminUpdateUserInput,
   type UserRole,
@@ -31,6 +33,14 @@ export class AdminController {
       page: query.page,
       limit: query.limit,
     });
+  }
+
+  @Post('users')
+  createUser(
+    @CurrentUser() admin: GatewayUser,
+    @Body(new ZodValidationPipe(adminCreateUserSchema)) input: AdminCreateUserInput,
+  ) {
+    return this.admin.createUser(admin.id, input);
   }
 
   @Patch('users/:userId')

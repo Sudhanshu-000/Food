@@ -30,6 +30,7 @@
     "db:studio": "pnpm --filter @ghar-ka-khana/database db:studio",
     "db:verify": "pnpm --filter @ghar-ka-khana/database db:check",
     "seed:admin": "pnpm --filter @ghar-ka-khana/auth-service seed:admin",
+    "legal:sync": "node scripts/sync-legal-copy.mjs",
     "prepare": "husky || true"
   },
   "devDependencies": {

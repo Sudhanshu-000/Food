@@ -86,7 +86,7 @@ export function ProfileTab() {
             {formatINR(me?.wallet?.balance ?? 0)}
           </p>
           <p className="mt-1 text-xs text-stone-500">
-            Wallet balance order payment, refunds aur cashback ke liye use hota hai.
+            Wallet balance can be used for order payments, refunds, and cashback.
           </p>
         </Card>
 
@@ -100,11 +100,11 @@ export function ProfileTab() {
             </Alert>
           ) : (
             <Alert tone="success" className="mt-3">
-              Aapka account fully verified hai. Happy ordering!
+              Your account is fully verified. Happy ordering!
             </Alert>
           )}
           <p className="mt-3 text-xs text-stone-500">
-            Password change karna ho to forgot-password flow use karein ya mobile app se change karein.
+            To change your password, use the forgot-password flow or change it from the mobile app.
           </p>
         </Card>
       </div>

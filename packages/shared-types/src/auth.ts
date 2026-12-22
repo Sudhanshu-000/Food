@@ -180,6 +180,21 @@ export const updateProfileSchema = z
   .strict();
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
+/** Admin: create a user account directly with verified contact details. */
+export const adminCreateUserSchema = z
+  .object({
+    name: z.string().trim().min(2).max(80),
+    email: emailSchema,
+    phone: indianMobileSchema,
+    password: passwordSchema,
+    role: z.enum(['CUSTOMER', 'SELLER', 'DELIVERY_PARTNER', 'ADMIN']).default('CUSTOMER'),
+    status: z.enum(USER_STATUSES).default('ACTIVE'),
+    emailVerified: z.boolean().default(true),
+    phoneVerified: z.boolean().default(true),
+  })
+  .strict();
+export type AdminCreateUserInput = z.infer<typeof adminCreateUserSchema>;
+
 /** Admin: edit any user's basic profile or status to resolve support issues. */
 export const adminUpdateUserSchema = z
   .object({

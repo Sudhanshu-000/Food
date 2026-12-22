@@ -29,7 +29,7 @@ export default function ForgotPasswordPage() {
       });
       setDispatch(result);
       setInfo(
-        'Agar is email par account hai to 6-digit reset OTP bheja gaya hai. Email inbox/spam check karein.',
+        'If an account exists for this email, a 6-digit reset OTP has been sent. Please check your inbox and spam folder.',
       );
       setStep('RESET');
     } catch (err) {
@@ -43,11 +43,11 @@ export default function ForgotPasswordPage() {
     event.preventDefault();
     setError(null);
     if (!/^\d{6}$/.test(otp.trim())) {
-      setError('OTP exactly 6 digits ka hona chahiye.');
+      setError('OTP must be exactly 6 digits.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('New password aur confirm password match nahi kar rahe.');
+      setError('New password and confirm password do not match.');
       return;
     }
     setBusy(true);
@@ -82,7 +82,7 @@ export default function ForgotPasswordPage() {
         {step === 'REQUEST' && (
           <>
             <p className="mb-5 text-sm text-stone-600">
-              Apna registered email daaliye — 6-digit reset OTP email par aayega.
+              Enter your registered email address — a 6-digit reset OTP will be sent to your email.
             </p>
             <form onSubmit={requestOtp} className="space-y-4">
               {error && <Alert tone="error">{error}</Alert>}
@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
         {step === 'RESET' && (
           <>
             <p className="mb-4 text-sm text-stone-600">
-              Email par aaya OTP aur naya password daaliye.
+              Enter the OTP sent to your email and your new password.
             </p>
             {dispatch?.devOtp && (
               <Alert tone="warning" title="Development mode OTP" className="mb-4">
@@ -149,7 +149,7 @@ export default function ForgotPasswordPage() {
               <Field
                 label="New password"
                 htmlFor="new-password"
-                hint="8+ chars, uppercase, lowercase, number aur special character."
+                hint="8+ characters, including uppercase, lowercase, number, and special character."
               >
                 <Input
                   id="new-password"
@@ -191,7 +191,7 @@ export default function ForgotPasswordPage() {
         {step === 'DONE' && (
           <div className="space-y-4">
             <Alert tone="success">
-              Password reset ho gaya! Ab naye password se login karein.
+              Password reset successful! You can now log in with your new password.
             </Alert>
             <Link href="/login" className="block">
               <Button size="lg" className="w-full">

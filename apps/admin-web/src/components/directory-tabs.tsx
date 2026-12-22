@@ -1,12 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Search, UserCheck, UserX } from 'lucide-react';
+import { Plus, RefreshCw, Search, UserCheck, UserX, Pencil } from 'lucide-react';
 import {
   Alert,
   Badge,
   Button,
   Card,
+  Field,
   Input,
   Select,
   Spinner,
@@ -82,6 +83,20 @@ export function UsersTab() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formBusy, setFormBusy] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    password: '',
+    role: 'CUSTOMER',
+    status: 'ACTIVE',
+    emailVerified: true,
+    phoneVerified: true,
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,8 +122,8 @@ export function UsersTab() {
     if (
       !window.confirm(
         nextStatus === 'SUSPENDED'
-          ? `${row.name ?? row.email} ko suspend karna hai? Sabhi sessions revoke ho jayenge.`
-          : `${row.name ?? row.email} ko dobara activate karna hai?`,
+          ? `Suspend ${row.name ?? row.email}? All active sessions will be revoked.`
+          : `Activate ${row.name ?? row.email} again?`,
       )
     ) {
       return;
@@ -118,7 +133,7 @@ export function UsersTab() {
     setInfo(null);
     try {
       await api.patch(`/admin/users/${row.id}`, { status: nextStatus });
-      setInfo(`${row.name ?? row.email} ab ${nextStatus} hai.`);
+      setInfo(`${row.name ?? row.email} is now ${nextStatus}.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -129,7 +144,7 @@ export function UsersTab() {
 
   const resetPassword = async (row: AnyRecord) => {
     const newPassword = window.prompt(
-      `${row.name ?? row.email} ke liye naya password (min 8 chars, upper/lower/number/special):`,
+      `New password for ${row.name ?? row.email} (min 8 characters, uppercase/lowercase/number/special):`,
     );
     if (!newPassword) return;
     setBusyId(row.id);
@@ -137,7 +152,7 @@ export function UsersTab() {
     setInfo(null);
     try {
       await api.post(`/admin/users/${row.id}/reset-password`, { newPassword });
-      setInfo(`${row.name ?? row.email} ka password reset ho gaya.`);
+      setInfo(`Password reset for ${row.name ?? row.email}.`);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -145,12 +160,262 @@ export function UsersTab() {
     }
   };
 
+  const openCreateForm = () => {
+    setEditingId(null);
+    setForm({
+      name: '',
+      email: '',
+      phone: '',
+      password: '',
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+      emailVerified: true,
+      phoneVerified: true,
+    });
+    setFormError(null);
+    setShowForm(true);
+  };
+
+  const openEditForm = (row: AnyRecord) => {
+    setEditingId(String(row.id));
+    setForm({
+      name: String(row.name ?? ''),
+      email: String(row.email ?? ''),
+      phone: String(row.phone ?? '').replace(/^\+91/, ''),
+      password: '',
+      role: String(row.role ?? 'CUSTOMER'),
+      status: String(row.status ?? 'ACTIVE'),
+      emailVerified: Boolean(row.emailVerifiedAt),
+      phoneVerified: Boolean(row.phoneVerifiedAt),
+    });
+    setFormError(null);
+    setShowForm(true);
+  };
+
+  const generatePassword = () => {
+    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+    const digits = '23456789';
+    const special = '!@#$%&*';
+    const all = letters + digits + special;
+    const bytes = new Uint32Array(16);
+    window.crypto.getRandomValues(bytes);
+    const chars = [
+      'ABCDEFGH'[bytes[0] % 8],
+      'abcdefgh'[bytes[1] % 8],
+      digits[bytes[2] % digits.length],
+      special[bytes[3] % special.length],
+    ];
+    for (let i = 4; i < bytes.length; i += 1) chars.push(all[bytes[i] % all.length]);
+    for (let i = chars.length - 1; i > 0; i -= 1) {
+      const j = bytes[i] % (i + 1);
+      [chars[i], chars[j]] = [chars[j], chars[i]];
+    }
+    setForm((prev) => ({ ...prev, password: chars.join('') }));
+  };
+
+  const submitUserForm = async () => {
+    setFormError(null);
+    setInfo(null);
+    const name = form.name.trim();
+    const email = form.email.trim().toLowerCase();
+    const phone = form.phone.replace(/\D/g, '').slice(-10);
+    if (name.length < 2) {
+      setFormError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFormError('Enter a valid email address.');
+      return;
+    }
+    if (!/^\d{10}$/.test(phone)) {
+      setFormError('Enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (!editingId && form.password.length < 8) {
+      setFormError('Password must be at least 8 characters.');
+      return;
+    }
+    setFormBusy(true);
+    try {
+      if (editingId) {
+        await api.patch(`/admin/users/${editingId}`, { name, email, phone, status: form.status });
+        setInfo(`User ${email} updated.`);
+      } else {
+        await api.post('/admin/users', {
+          name,
+          email,
+          phone,
+          password: form.password,
+          role: form.role,
+          status: form.status,
+          emailVerified: form.emailVerified,
+          phoneVerified: form.phoneVerified,
+        });
+        setInfo(`User ${email} created (${form.role}).`);
+      }
+      setShowForm(false);
+      setEditingId(null);
+      if (page === 1) {
+        await load();
+      } else {
+        setPage(1);
+      }
+    } catch (err) {
+      setFormError(errorMessage(err));
+    } finally {
+      setFormBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-xl font-bold text-stone-900">Users</h2>
-        <p className="mt-1 text-sm text-stone-600">Sabhi roles ke accounts search, suspend/activate aur password reset karein.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-stone-900">Users</h2>
+          <p className="mt-1 text-sm text-stone-600">Search accounts of all roles, add or edit users, suspend/activate accounts, and reset passwords.</p>
+        </div>
+        <Button
+          variant={showForm ? 'ghost' : 'outline'}
+          onClick={() => {
+            if (showForm) {
+              setShowForm(false);
+              setEditingId(null);
+            } else {
+              openCreateForm();
+            }
+          }}
+        >
+          <Plus className="h-4 w-4" /> {showForm ? 'Close form' : 'Add user'}
+        </Button>
       </div>
+
+      {showForm && (
+        <Card className="space-y-4 p-4">
+          <div>
+            <h3 className="text-base font-semibold text-stone-900">
+              {editingId ? 'Edit user details' : 'Add new user'}
+            </h3>
+            <p className="mt-0.5 text-xs text-stone-500">
+              {editingId
+                ? "Update the user's name, contact details, or account status. Role cannot be changed here."
+                : 'Create an account with full details. The user can log in immediately using the email or mobile number and password.'}
+            </p>
+          </div>
+          {formError && <Alert tone="error">{formError}</Alert>}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Full name" htmlFor="admin-user-name">
+              <Input
+                id="admin-user-name"
+                value={form.name}
+                onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
+                placeholder="e.g. Priya Sharma"
+              />
+            </Field>
+            <Field label="Email address" htmlFor="admin-user-email">
+              <Input
+                id="admin-user-email"
+                type="email"
+                value={form.email}
+                onChange={(event) => setForm((prev) => ({ ...prev, email: event.target.value }))}
+                placeholder="user@example.com"
+              />
+            </Field>
+            <Field label="Mobile number (10 digits)" htmlFor="admin-user-phone">
+              <Input
+                id="admin-user-phone"
+                inputMode="numeric"
+                value={form.phone}
+                onChange={(event) =>
+                  setForm((prev) => ({ ...prev, phone: event.target.value.replace(/\D/g, '').slice(0, 10) }))
+                }
+                placeholder="9876543210"
+              />
+            </Field>
+            {!editingId && (
+              <Field label="Role" htmlFor="admin-user-role">
+                <Select
+                  id="admin-user-role"
+                  value={form.role}
+                  onChange={(event) => setForm((prev) => ({ ...prev, role: event.target.value }))}
+                >
+                  <option value="CUSTOMER">Customer</option>
+                  <option value="SELLER">Seller (home chef)</option>
+                  <option value="DELIVERY_PARTNER">Delivery partner</option>
+                  <option value="ADMIN">Admin</option>
+                </Select>
+              </Field>
+            )}
+            <Field label="Account status" htmlFor="admin-user-status">
+              <Select
+                id="admin-user-status"
+                value={form.status}
+                onChange={(event) => setForm((prev) => ({ ...prev, status: event.target.value }))}
+              >
+                <option value="ACTIVE">Active</option>
+                <option value="PENDING_VERIFICATION">Pending verification</option>
+                <option value="PENDING_APPROVAL">Pending approval</option>
+                <option value="SUSPENDED">Suspended</option>
+                <option value="REJECTED">Rejected</option>
+                <option value="DELETED">Deleted</option>
+              </Select>
+            </Field>
+            {!editingId && (
+              <Field
+                label="Temporary password"
+                htmlFor="admin-user-password"
+                hint="Min 8 characters with uppercase, lowercase, number, and special character."
+              >
+                <div className="flex gap-2">
+                  <Input
+                    id="admin-user-password"
+                    value={form.password}
+                    onChange={(event) => setForm((prev) => ({ ...prev, password: event.target.value }))}
+                    placeholder="Strong password"
+                  />
+                  <Button type="button" variant="outline" onClick={generatePassword}>
+                    Generate
+                  </Button>
+                </div>
+              </Field>
+            )}
+          </div>
+          {!editingId && (
+            <div className="flex flex-wrap gap-5 text-sm text-stone-700">
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.emailVerified}
+                  onChange={(event) => setForm((prev) => ({ ...prev, emailVerified: event.target.checked }))}
+                />
+                Email already verified
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.phoneVerified}
+                  onChange={(event) => setForm((prev) => ({ ...prev, phoneVerified: event.target.checked }))}
+                />
+                Mobile already verified
+              </label>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button loading={formBusy} onClick={() => void submitUserForm()}>
+              {editingId ? 'Save changes' : 'Create user'}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShowForm(false);
+                setEditingId(null);
+                setFormError(null);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </Card>
+      )}
 
       <Card className="space-y-4 p-4">
         <form
@@ -194,7 +459,7 @@ export function UsersTab() {
           </Select>
           <Input
             className="w-56 flex-1"
-            placeholder="Name, email ya phone search karein"
+            placeholder="Search by name, email, or phone"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -210,7 +475,7 @@ export function UsersTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Users load ho rahe hain..." />
+          <Spinner label="Loading users..." />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
@@ -246,6 +511,9 @@ export function UsersTab() {
                     </td>
                     <td className="py-3 pr-3">
                       <div className="flex flex-wrap gap-2">
+                        <Button size="sm" variant="ghost" onClick={() => openEditForm(row)}>
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </Button>
                         {row.status === 'ACTIVE' ? (
                           <Button
                             size="sm"
@@ -275,7 +543,7 @@ export function UsersTab() {
                 {(data?.items ?? []).length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-stone-500">
-                      Koi user nahi mila.
+                      No users found.
                     </td>
                   </tr>
                 )}
@@ -324,10 +592,10 @@ export function SellersTab() {
   const decide = async (row: AnyRecord, decision: 'APPROVE' | 'REJECT' | 'SUSPEND' | 'REINSTATE') => {
     let reason: string | undefined;
     if (decision === 'REJECT' || decision === 'SUSPEND') {
-      const entered = window.prompt(`${row.kitchenName} ko ${decision.toLowerCase()} karne ka reason likhein:`);
+      const entered = window.prompt(`Enter a reason to ${decision.toLowerCase()} ${row.kitchenName}:`);
       if (!entered || entered.trim().length < 3) return;
       reason = entered.trim();
-    } else if (!window.confirm(`${row.kitchenName} ke liye ${decision.toLowerCase()} confirm karein?`)) {
+    } else if (!window.confirm(`Confirm ${decision.toLowerCase()} for ${row.kitchenName}?`)) {
       return;
     }
     setBusyId(row.id);
@@ -335,7 +603,7 @@ export function SellersTab() {
     setInfo(null);
     try {
       await api.post(`/admin/sellers/${row.id}/decision`, { decision, ...(reason ? { reason } : {}) });
-      setInfo(`${row.kitchenName}: ${decision} ho gaya.`);
+      setInfo(`${row.kitchenName}: ${decision} completed.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -348,7 +616,7 @@ export function SellersTab() {
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-bold text-stone-900">Sellers / Kitchens</h2>
-        <p className="mt-1 text-sm text-stone-600">KYC verify karke kitchen approve, reject ya suspend karein.</p>
+        <p className="mt-1 text-sm text-stone-600">Verify KYC and approve, reject, or suspend kitchens.</p>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -376,7 +644,7 @@ export function SellersTab() {
           </Select>
           <Input
             className="w-56 flex-1"
-            placeholder="Kitchen, owner, area, email ya phone"
+            placeholder="Kitchen, owner, area, email, or phone"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -392,7 +660,7 @@ export function SellersTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Seller applications load ho rahe hain..." />
+          <Spinner label="Loading seller applications..." />
         ) : (
           <div className="space-y-3">
             {(data?.items ?? []).map((row) => (
@@ -447,7 +715,7 @@ export function SellersTab() {
               </div>
             ))}
             {(data?.items ?? []).length === 0 && (
-              <p className="py-8 text-center text-sm text-stone-500">Is filter mein koi seller nahi mila.</p>
+              <p className="py-8 text-center text-sm text-stone-500">No sellers found for this filter.</p>
             )}
           </div>
         )}
@@ -493,10 +761,10 @@ export function DeliveriesTab() {
     let reason: string | undefined;
     const label = row.user?.name ?? row.user?.phone ?? 'Delivery partner';
     if (decision === 'REJECT' || decision === 'SUSPEND') {
-      const entered = window.prompt(`${label} ko ${decision.toLowerCase()} karne ka reason likhein:`);
+      const entered = window.prompt(`Enter a reason to ${decision.toLowerCase()} ${label}:`);
       if (!entered || entered.trim().length < 3) return;
       reason = entered.trim();
-    } else if (!window.confirm(`${label} ke liye ${decision.toLowerCase()} confirm karein?`)) {
+    } else if (!window.confirm(`Confirm ${decision.toLowerCase()} for ${label}?`)) {
       return;
     }
     setBusyId(row.id);
@@ -504,7 +772,7 @@ export function DeliveriesTab() {
     setInfo(null);
     try {
       await api.post(`/admin/deliveries/${row.id}/decision`, { decision, ...(reason ? { reason } : {}) });
-      setInfo(`${label}: ${decision} ho gaya.`);
+      setInfo(`${label}: ${decision} completed.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -517,7 +785,7 @@ export function DeliveriesTab() {
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-bold text-stone-900">Delivery partners</h2>
-        <p className="mt-1 text-sm text-stone-600">Rider KYC verify karke approve, reject ya suspend karein.</p>
+        <p className="mt-1 text-sm text-stone-600">Verify rider KYC and approve, reject, or suspend.</p>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -545,7 +813,7 @@ export function DeliveriesTab() {
           </Select>
           <Input
             className="w-56 flex-1"
-            placeholder="Name, email, phone ya vehicle number"
+            placeholder="Search by name, email, phone, or vehicle number"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -561,7 +829,7 @@ export function DeliveriesTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Delivery applications load ho rahe hain..." />
+          <Spinner label="Loading delivery applications..." />
         ) : (
           <div className="space-y-3">
             {(data?.items ?? []).map((row) => (
@@ -619,7 +887,7 @@ export function DeliveriesTab() {
               </div>
             ))}
             {(data?.items ?? []).length === 0 && (
-              <p className="py-8 text-center text-sm text-stone-500">Is filter mein koi delivery partner nahi mila.</p>
+              <p className="py-8 text-center text-sm text-stone-500">No delivery partners found for this filter.</p>
             )}
           </div>
         )}
@@ -664,10 +932,10 @@ export function DishesTab() {
   const decide = async (row: AnyRecord, decision: 'APPROVE' | 'REJECT' | 'OUT_OF_STOCK' | 'ARCHIVE') => {
     let reason: string | undefined;
     if (decision === 'REJECT') {
-      const entered = window.prompt(`${row.name} reject karne ka reason likhein:`);
+      const entered = window.prompt(`Enter a reason to reject ${row.name}:`);
       if (!entered || entered.trim().length < 3) return;
       reason = entered.trim();
-    } else if (!window.confirm(`${row.name}: ${decision.toLowerCase().replace(/_/g, ' ')} confirm karein?`)) {
+    } else if (!window.confirm(`Confirm ${decision.toLowerCase().replace(/_/g, ' ')} for ${row.name}?`)) {
       return;
     }
     setBusyId(row.id);
@@ -675,7 +943,7 @@ export function DishesTab() {
     setInfo(null);
     try {
       await api.post(`/admin/dishes/${row.id}/decision`, { decision, ...(reason ? { reason } : {}) });
-      setInfo(`${row.name}: ${decision} ho gaya.`);
+      setInfo(`${row.name}: ${decision} completed.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -688,7 +956,7 @@ export function DishesTab() {
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-bold text-stone-900">Dishes</h2>
-        <p className="mt-1 text-sm text-stone-600">Seller dishes approve karein, out-of-stock mark karein ya archive karein.</p>
+        <p className="mt-1 text-sm text-stone-600">Approve seller dishes, mark them out of stock, or archive them.</p>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -717,7 +985,7 @@ export function DishesTab() {
           </Select>
           <Input
             className="w-56 flex-1"
-            placeholder="Dish name ya description search karein"
+            placeholder="Search by dish name or description"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -733,7 +1001,7 @@ export function DishesTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Dishes load ho rahe hain..." />
+          <Spinner label="Loading dishes..." />
         ) : (
           <div className="grid gap-3 md:grid-cols-2">
             {(data?.items ?? []).map((row) => (
@@ -820,7 +1088,7 @@ export function DishesTab() {
             ))}
             {(data?.items ?? []).length === 0 && (
               <p className="col-span-full py-8 text-center text-sm text-stone-500">
-                Is filter mein koi dish nahi mili.
+                No dishes found for this filter.
               </p>
             )}
           </div>

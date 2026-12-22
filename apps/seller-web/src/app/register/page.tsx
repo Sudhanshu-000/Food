@@ -85,8 +85,8 @@ export default function SellerRegisterPage() {
           <h1 className="text-xl font-bold text-stone-900">Become a home chef</h1>
         </div>
         <p className="mb-6 text-sm text-stone-600">
-          Seller account banayein — email + mobile OTP verify karein, phir kitchen KYC submit karein.
-          Admin approval ke baad aapka kitchen 2 KM radius ke customers ko dikhega.
+          Create a seller account — verify your email and mobile with OTP, then submit kitchen KYC.
+          After admin approval, your kitchen will be visible to customers within 2 KM.
         </p>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -104,7 +104,7 @@ export default function SellerRegisterPage() {
             />
           </Field>
 
-          <Field label="Email address" htmlFor="email" hint="Email OTP isi par aayega.">
+          <Field label="Email address" htmlFor="email" hint="The email OTP will be sent to this address.">
             <Input
               id="email"
               type="email"
@@ -116,7 +116,7 @@ export default function SellerRegisterPage() {
             />
           </Field>
 
-          <Field label="Mobile number" htmlFor="phone" hint="10-digit Indian number, bina +91 ke.">
+          <Field label="Mobile number" htmlFor="phone" hint="10-digit Indian mobile number, without +91.">
             <Input
               id="phone"
               inputMode="numeric"

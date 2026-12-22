@@ -14,7 +14,7 @@ function SellerTermsContent() {
             <Logo />
           </Link>
           <p className="text-sm text-stone-600">
-            Kitchen KYC shuru karne se pehle home chef Terms &amp; Conditions accept karein.
+            Accept the home chef Terms &amp; Conditions before starting kitchen KYC.
           </p>
         </div>
         <TermsAcceptance

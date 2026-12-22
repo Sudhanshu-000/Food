@@ -36,7 +36,7 @@ import {
 import type { AddressRecord } from './types';
 
 const PAYMENT_METHODS = [
-  { id: 'COD', label: 'Cash on Delivery', hint: 'Delivery par cash dein' },
+  { id: 'COD', label: 'Cash on Delivery', hint: 'Pay cash on delivery' },
   { id: 'WALLET', label: 'Wallet', hint: 'Ghar Ka Khana wallet balance' },
   { id: 'RAZORPAY', label: 'UPI / Card / Netbanking', hint: 'Razorpay secure checkout' },
 ] as const;
@@ -198,7 +198,7 @@ export function SellerPanel({
     const latitude = Number(addressForm.latitude);
     const longitude = Number(addressForm.longitude);
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      setError('Address ke liye valid latitude/longitude chahiye.');
+      setError('A valid latitude/longitude is required for the address.');
       return;
     }
     setSavingAddress(true);
@@ -233,11 +233,11 @@ export function SellerPanel({
     if (!detail) return;
     setError(null);
     if (cartItems.length === 0) {
-      setError('Pehle kam se kam ek dish select karein.');
+      setError('Please select at least one dish first.');
       return;
     }
     if (!selectedAddressId) {
-      setError('Delivery address select karein ya naya add karein.');
+      setError('Select a delivery address or add a new one.');
       return;
     }
     setPlacing(true);
@@ -271,7 +271,7 @@ export function SellerPanel({
           });
         } catch (paymentError) {
           setError(
-            `Order #${order.orderNumber} create ho gaya, lekin online payment complete nahi hua: ${errorMessage(paymentError)} Aap "My orders" tab se dobara payment kar sakte hain.`,
+            `Order #${order.orderNumber} was created, but the online payment did not complete: ${errorMessage(paymentError)} You can retry payment from the "My orders" tab.`,
           );
           setPlacing(false);
           return;
@@ -311,7 +311,7 @@ export function SellerPanel({
                     <Clock className="h-3.5 w-3.5" /> ~{detail.seller.prepTimeMinutes} min prep
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> Exact address privacy ke liye hidden
+                    <MapPin className="h-3.5 w-3.5" /> Exact address hidden for privacy
                   </span>
                 </div>
               </div>
@@ -326,13 +326,13 @@ export function SellerPanel({
 
         <div className="max-h-[75vh] space-y-5 overflow-y-auto p-4 sm:p-5">
           {error && <Alert tone="error">{error}</Alert>}
-          {loading && <Spinner label="Menu load ho raha hai…" />}
+          {loading && <Spinner label="Loading menu…" />}
 
           {detail && !loading && (
             <>
               <div className="space-y-3">
                 {detail.dishes.length === 0 && (
-                  <Alert tone="info">Is kitchen mein abhi koi approved dish nahi hai.</Alert>
+                  <Alert tone="info">This kitchen has no approved dishes yet.</Alert>
                 )}
                 {detail.dishes.map((dish) => {
                   const quantity = cart[dish.id] ?? 0;
@@ -409,7 +409,7 @@ export function SellerPanel({
                 </div>
 
                 {cartItems.length === 0 ? (
-                  <p className="text-sm text-stone-600">Cart khali hai — upar se dish add karein.</p>
+                  <p className="text-sm text-stone-600">Your cart is empty — add dishes from above.</p>
                 ) : (
                   <div className="space-y-1 text-sm">
                     {cartItems.map(({ dish, quantity }) => (
@@ -421,8 +421,8 @@ export function SellerPanel({
                       </div>
                     ))}
                     <p className="pt-1 text-xs text-stone-500">
-                      Delivery fee, packaging, platform fee, GST aur coupon discount order place karte waqt
-                      backend calculate karega.
+                      Delivery fee, packaging, platform fee, GST, and coupon discount will be
+                      calculated by the backend when you place the order.
                     </p>
                   </div>
                 )}
@@ -443,7 +443,7 @@ export function SellerPanel({
                   </div>
 
                   {addressesLoading ? (
-                    <p className="text-xs text-stone-500">Addresses load ho rahe hain…</p>
+                    <p className="text-xs text-stone-500">Loading addresses…</p>
                   ) : addresses.length > 0 ? (
                     <Select
                       value={selectedAddressId}
@@ -457,7 +457,7 @@ export function SellerPanel({
                     </Select>
                   ) : (
                     !showAddressForm && (
-                      <Alert tone="warning">Koi address saved nahi hai. Naya address add karein.</Alert>
+                      <Alert tone="warning">No saved address. Add a new address.</Alert>
                     )
                   )}
 
@@ -558,7 +558,7 @@ export function SellerPanel({
                         </Field>
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Latitude" hint="Detected location se auto-filled.">
+                        <Field label="Latitude" hint="Auto-filled from your detected location.">
                           <Input
                             value={addressForm.latitude}
                             onChange={(e) => setAddressField('latitude', e.target.value)}
@@ -579,7 +579,7 @@ export function SellerPanel({
                         <Input
                           value={addressForm.instructions}
                           onChange={(e) => setAddressField('instructions', e.target.value)}
-                          placeholder="Gate par bell bajayein"
+                          placeholder="Ring the bell at the gate"
                         />
                       </Field>
                       <Button type="submit" variant="secondary" loading={savingAddress}>
@@ -615,8 +615,8 @@ export function SellerPanel({
                   </div>
                   {paymentMethod === 'RAZORPAY' && (
                     <p className="text-xs text-stone-500">
-                      Order place hone ke baad Razorpay checkout khulega. Test keys aur webhook ke liye
-                      backend .env mein RAZORPAY_* keys configure honi chahiye.
+                      Razorpay checkout will open after the order is placed. For test keys and webhooks,
+                      configure RAZORPAY_* keys in the backend .env file.
                     </p>
                   )}
                 </div>
@@ -631,7 +631,7 @@ export function SellerPanel({
                   <BadgeIndianRupee className="h-5 w-5" /> Place order · {formatINR(subtotal)} (before fees)
                 </Button>
                 <p className="flex items-center gap-1 text-center text-xs text-stone-500">
-                  <Store className="h-3.5 w-3.5" /> Kitchen ko aapka exact address nahi dikhta — sirf area aur
+                  <Store className="h-3.5 w-3.5" /> The kitchen cannot see your exact address — only your area and
                   distance.
                 </p>
               </div>

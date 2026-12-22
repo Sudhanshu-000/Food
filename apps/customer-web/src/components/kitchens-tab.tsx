@@ -52,7 +52,7 @@ export function KitchensTab({ onOrderPlaced }: { onOrderPlaced: () => void }) {
   const detectLocation = () => {
     setLocError(null);
     if (!navigator.geolocation) {
-      setLocError('Is browser mein location support nahi hai. Neeche manually latitude/longitude daalein.');
+      setLocError('Location is not supported in this browser. Enter latitude/longitude manually below.');
       setManualOpen(true);
       return;
     }
@@ -68,11 +68,11 @@ export function KitchensTab({ onOrderPlaced }: { onOrderPlaced: () => void }) {
       (geoError) => {
         setLocating(false);
         const messages: Record<number, string> = {
-          1: 'Location permission deny ho gayi. Browser settings se allow karein, ya manually coordinates daalein.',
-          2: 'Location available nahi hai. Please try again.',
-          3: 'Location request timeout ho gaya. Dobara try karein.',
+          1: 'Location permission was denied. Allow it in browser settings or enter coordinates manually.',
+          2: 'Location is unavailable. Please try again.',
+          3: 'The location request timed out. Please try again.',
         };
-        setLocError(messages[geoError.code] ?? 'Location nahi mili. Manually coordinates daalein.');
+        setLocError(messages[geoError.code] ?? 'Could not get your location. Enter coordinates manually.');
         setManualOpen(true);
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 },
@@ -85,11 +85,11 @@ export function KitchensTab({ onOrderPlaced }: { onOrderPlaced: () => void }) {
     const latitude = Number(manualLat);
     const longitude = Number(manualLng);
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-      setLocError('Latitude -90 se 90 ke beech hona chahiye.');
+      setLocError('Latitude must be between -90 and 90.');
       return;
     }
     if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      setLocError('Longitude -180 se 180 ke beech hona chahiye.');
+      setLocError('Longitude must be between -180 and 180.');
       return;
     }
     setCoords({ latitude, longitude });
@@ -104,9 +104,9 @@ export function KitchensTab({ onOrderPlaced }: { onOrderPlaced: () => void }) {
               <MapPin className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-semibold text-stone-900">Apni location set karein</h2>
+              <h2 className="font-semibold text-stone-900">Set your location</h2>
               <p className="mt-1 text-sm text-stone-600">
-                Hum sirf aapke <strong>2 KM radius</strong> ke approved home kitchens dikhate hain.
+                We show only approved home kitchens within your <strong>2 KM radius</strong>.
                 {coords && (
                   <span className="ml-1 text-xs text-stone-500">
                     ({coords.latitude.toFixed(4)}, {coords.longitude.toFixed(4)})
@@ -163,25 +163,25 @@ export function KitchensTab({ onOrderPlaced }: { onOrderPlaced: () => void }) {
       {!coords && !loading && (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
           <UtensilsCrossed className="h-10 w-10 text-orange-400" />
-          <p className="font-semibold text-stone-900">Location detect karke nearby kitchens dekhein</p>
+          <p className="font-semibold text-stone-900">Detect your location to see nearby kitchens</p>
           <p className="max-w-md text-sm text-stone-600">
-            &ldquo;Detect my location&rdquo; par click karein aur browser ki location permission allow karein.
-            Testing ke liye manually bhi coordinates daal sakte hain.
+            Click &ldquo;Detect my location&rdquo; and allow location permission in your browser.
+            For testing, you can also enter coordinates manually.
           </p>
         </Card>
       )}
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      {loading && <Spinner label="Nearby kitchens dhoond rahe hain…" />}
+      {loading && <Spinner label="Finding nearby kitchens…" />}
 
       {coords && !loading && !error && sellers.length === 0 && (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
           <Store className="h-10 w-10 text-stone-400" />
-          <p className="font-semibold text-stone-900">2 KM radius mein abhi koi kitchen live nahi hai</p>
+          <p className="font-semibold text-stone-900">No kitchens are live within 2 KM right now</p>
           <p className="max-w-md text-sm text-stone-600">
-            Home chefs jab kitchen ONLINE karte hain aur admin approve karta hai, wo yahan dikhte hain.
-            Thodi der baad refresh karein ya location update karein.
+            Home chefs appear here when they set their kitchen to ONLINE and an admin approves it.
+            Refresh after a while or update your location.
           </p>
         </Card>
       )}
@@ -190,7 +190,7 @@ export function KitchensTab({ onOrderPlaced }: { onOrderPlaced: () => void }) {
         <>
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-stone-700">
-              {sellers.length} kitchen{sellers.length > 1 ? 's' : ''} aapke 2 KM ke andar
+              {sellers.length} kitchen{sellers.length > 1 ? 's' : ''} within 2 KM of you
             </p>
             <Button variant="ghost" size="sm" onClick={() => void loadSellers(coords.latitude, coords.longitude)}>
               Refresh

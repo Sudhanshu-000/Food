@@ -85,7 +85,7 @@ export default function RegisterPage() {
           <h1 className="text-xl font-bold text-stone-900">Create customer account</h1>
         </div>
         <p className="mb-6 text-sm text-stone-600">
-          Sign up karein — email aur mobile dono par OTP verification hoga.
+          Sign up — OTP verification is required for both email and mobile.
         </p>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -103,7 +103,7 @@ export default function RegisterPage() {
             />
           </Field>
 
-          <Field label="Email address" htmlFor="email" hint="Email OTP isi par aayega.">
+          <Field label="Email address" htmlFor="email" hint="The email OTP will be sent to this address.">
             <Input
               id="email"
               type="email"
@@ -115,7 +115,7 @@ export default function RegisterPage() {
             />
           </Field>
 
-          <Field label="Mobile number" htmlFor="phone" hint="10-digit Indian number, bina +91 ke.">
+          <Field label="Mobile number" htmlFor="phone" hint="10-digit Indian mobile number, without +91.">
             <Input
               id="phone"
               inputMode="numeric"

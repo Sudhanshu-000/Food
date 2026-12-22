@@ -74,7 +74,7 @@ export function AdminShell() {
           <ShieldCheck className="mx-auto h-10 w-10 text-orange-600" />
           <h1 className="mt-4 text-lg font-bold text-stone-900">Verification pending</h1>
           <p className="mt-2 text-sm text-stone-600">
-            Admin dashboard use karne se pehle apna {nextStep === 'VERIFY_MOBILE' ? 'mobile number' : 'email'} verify karein.
+            Please verify your {nextStep === 'VERIFY_MOBILE' ? 'mobile number' : 'email'} before using the admin dashboard.
           </p>
           <Link href={postAuthPath(nextStep, user?.email ?? undefined)} className="mt-5 inline-block">
             <Button>Verify now</Button>
@@ -91,7 +91,7 @@ export function AdminShell() {
           <FileText className="mx-auto h-10 w-10 text-orange-600" />
           <h1 className="mt-4 text-lg font-bold text-stone-900">Admin Terms &amp; Conditions</h1>
           <p className="mt-2 text-sm text-stone-600">
-            Dashboard khulne se pehle admin T&amp;C accept karna zaroori hai.
+            You must accept the Admin Terms &amp; Conditions before the dashboard opens.
           </p>
           <Link href="/terms" className="mt-5 inline-block">
             <Button>Accept Terms &amp; Conditions</Button>

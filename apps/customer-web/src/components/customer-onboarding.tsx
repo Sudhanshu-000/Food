@@ -31,7 +31,7 @@ const GENDER_OPTIONS = [
 
 const LANGUAGE_OPTIONS = [
   { value: 'en', label: 'English' },
-  { value: 'hi', label: 'हिन्दी (Hindi)' },
+  { value: 'hi', label: 'Hindi' },
   { value: 'hinglish', label: 'Hinglish' },
 ] as const;
 
@@ -50,7 +50,7 @@ export function CustomerOnboarding() {
     event.preventDefault();
     setError(null);
     if (name.trim().length < 2) {
-      setError('Apna poora naam daaliye (kam se kam 2 characters).');
+      setError('Please enter your full name (at least 2 characters).');
       return;
     }
     setBusy(true);
@@ -78,11 +78,11 @@ export function CustomerOnboarding() {
           <UserRound className="h-3.5 w-3.5" /> Step 2 of 2 · Profile
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-          Apni customer profile complete karein
+          Complete your customer profile
         </h1>
         <p className="mt-1 text-sm text-stone-600">
-          Terms accept ho gaye! Ab apni basic details save karein, uske baad aap nearby kitchens browse kar
-          sakte hain.
+          Terms accepted! Now save your basic details; after that you can browse nearby
+          kitchens.
         </p>
       </div>
 
@@ -95,7 +95,7 @@ export function CustomerOnboarding() {
               id="customer-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="Aapka naam"
+              placeholder="Your name"
               required
             />
           </Field>

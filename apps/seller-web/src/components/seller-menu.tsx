@@ -113,32 +113,32 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
     setFormError(null);
     setNotice(null);
     if (!image) {
-      setFormError('Dish ki live camera photo zaroori hai.');
+      setFormError('A live camera photo of the dish is required.');
       return;
     }
     const price = Number(form.price);
     if (!Number.isFinite(price) || price <= 0) {
-      setFormError('Valid price daalein.');
+      setFormError('Enter a valid price.');
       return;
     }
     const prep = Number(form.prepTimeMinutes);
     if (!Number.isFinite(prep) || prep < 5 || prep > 240) {
-      setFormError('Prep time 5 se 240 minutes ke beech hona chahiye.');
+      setFormError('Prep time must be between 5 and 240 minutes.');
       return;
     }
     const portions = Number(form.availablePortions);
     if (!Number.isInteger(portions) || portions < 0 || portions > 200) {
-      setFormError('Available portions 0 se 200 ke beech integer hona chahiye.');
+      setFormError('Available portions must be an integer between 0 and 200.');
       return;
     }
     if (form.dailyLimit.trim()) {
       const dailyLimit = Number(form.dailyLimit);
       if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 200) {
-        setFormError('Daily limit 1 se 200 ke beech hona chahiye.');
+        setFormError('Daily limit must be between 1 and 200.');
         return;
       }
       if (dailyLimit < portions) {
-        setFormError('Daily limit available portions se kam nahi ho sakta.');
+        setFormError('Daily limit cannot be less than available portions.');
         return;
       }
     }
@@ -163,7 +163,7 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
       setImage(null);
       setShowForm(false);
       setNotice(
-        'Dish submit ho gaya! Admin approval ke baad ye customers ko 2 KM radius mein dikhega.',
+        'Dish submitted! After admin approval, it will be visible to customers within 2 KM.',
       );
       await load(true);
     } catch (err) {
@@ -177,7 +177,7 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
     const raw = portionDrafts[dish.id] ?? String(dish.availablePortions);
     const value = Number(raw);
     if (!Number.isInteger(value) || value < 0 || value > 200) {
-      setError('Available portions 0 se 200 ke beech integer hona chahiye.');
+      setError('Available portions must be an integer between 0 and 200.');
       return;
     }
     setError(null);
@@ -185,7 +185,7 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
     setRowBusy(`${dish.id}:portions`);
     try {
       await api.patch(`/sellers/me/dishes/${dish.id}/portions`, { availablePortions: value });
-      setNotice(`${dish.name}: aaj ke liye ${value} portions set ho gaye.`);
+      setNotice(`${dish.name}: portions set to ${value} for today.`);
       setPortionDrafts((current) => {
         const next = { ...current };
         delete next[dish.id];
@@ -200,13 +200,13 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
   };
 
   const archiveDish = async (dish: SellerDishRecord) => {
-    if (!window.confirm(`"${dish.name}" ko archive karna hai? Customers ko nahi dikhega.`)) return;
+    if (!window.confirm(`Archive "${dish.name}"? Customers will no longer see it.`)) return;
     setError(null);
     setNotice(null);
     setRowBusy(`${dish.id}:archive`);
     try {
       await api.delete(`/sellers/me/dishes/${dish.id}`);
-      setNotice(`${dish.name} archive ho gaya.`);
+      setNotice(`${dish.name} archived.`);
       await load(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -219,8 +219,8 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
     <div className="space-y-4">
       {profile.kitchenStatus === 'OFFLINE' && (
         <Alert tone="warning">
-          Kitchen abhi OFFLINE hai. Dishes add kar sakte hain, lekin customers tabhi order karenge jab
-          Kitchen tab se status ONLINE karenge.
+          Your kitchen is currently OFFLINE. You can add dishes, but customers can order only when
+          you set your status to ONLINE from the Kitchen tab.
         </Alert>
       )}
       {notice && <Alert tone="success">{notice}</Alert>}
@@ -233,7 +233,7 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
               <UtensilsCrossed className="h-5 w-5 text-orange-600" /> Menu & dishes
             </h2>
             <p className="mt-1 text-xs text-stone-500">
-              Naya dish admin approval ke baad live hota hai. Portions roz update karein.
+              New dishes go live after admin approval. Update portions daily.
             </p>
           </div>
           <div className="flex gap-2">
@@ -310,7 +310,7 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
                 id="dish-description"
                 value={form.description}
                 onChange={(e) => setField('description', e.target.value)}
-                placeholder="Fresh paneer, creamy gravy, 2 rotis ke saath..."
+                placeholder="Fresh paneer, creamy gravy, served with 2 rotis..."
               />
             </Field>
 
@@ -398,7 +398,7 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
               />
               {image && (
                 <p className="text-xs text-emerald-700">
-                  Photo uploaded ✓ — live camera se li gayi ({new Date(image.capturedAt).toLocaleString()})
+                  Photo uploaded ✓ — captured with the live camera ({new Date(image.capturedAt).toLocaleString()})
                 </p>
               )}
             </div>
@@ -411,13 +411,13 @@ export function SellerMenu({ profile }: { profile: SellerProfileLite }) {
       )}
 
       {loading ? (
-        <Spinner label="Dishes load ho rahi hain…" />
+        <Spinner label="Loading dishes…" />
       ) : dishes.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
           <UtensilsCrossed className="h-10 w-10 text-orange-400" />
-          <p className="font-semibold text-stone-900">Koi dish nahi mili</p>
+          <p className="font-semibold text-stone-900">No dishes found</p>
           <p className="max-w-sm text-sm text-stone-600">
-            "Add new dish" se apna pehla khana add karein. Admin approval ke baad customers ko dikhega.
+            Use "Add new dish" to add your first dish. It will be visible to customers after admin approval.
           </p>
         </Card>
       ) : (

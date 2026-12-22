@@ -17,22 +17,22 @@ const FEATURES = [
   {
     icon: FileText,
     title: 'Terms & Conditions manager',
-    text: 'Customer, seller aur delivery partner ke liye T&C content aur version admin yahan se control karta hai.',
+    text: 'Control Terms & Conditions content and versions for customers, sellers, and delivery partners from here.',
   },
   {
     icon: Store,
     title: 'Seller approvals',
-    text: 'Kitchen KYC verify karein, approve/reject/suspend karein aur dishes moderation karein.',
+    text: 'Verify kitchen KYC, approve/reject/suspend kitchens, and moderate dishes.',
   },
   {
     icon: Bike,
     title: 'Delivery partners',
-    text: 'Rider KYC, license aur payout details verify karke approve ya suspend karein.',
+    text: 'Verify rider KYC, license, and payout details, then approve or suspend.',
   },
   {
     icon: Users,
     title: 'Users & operations',
-    text: 'Users, orders, coupons, payouts aur platform settings sab ek dashboard me.',
+    text: 'Manage users, orders, coupons, payouts, and platform settings from one dashboard.',
   },
 ];
 
@@ -60,9 +60,9 @@ export default function AdminLandingPage() {
             Ghar Ka Khana <span className="text-orange-400">Admin Dashboard</span>
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-300">
-            Platform ke sabhi roles — customer, home chef (seller), delivery partner aur admin — ke liye
-            Terms &amp; Conditions customize karein, naye versions publish karein, aur poora operation
-            control karein.
+            Customize Terms &amp; Conditions for every role on the platform — customer, home chef (seller), delivery partner, and admin —
+            publish new versions, and control the entire operation
+            from one place.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
@@ -73,7 +73,7 @@ export default function AdminLandingPage() {
             </Link>
           </div>
           <p className="mt-4 text-xs text-stone-400">
-            Authorized ADMIN / SUPER_ADMIN accounts only. Admin account seed script se banaya jata hai.
+            Authorized ADMIN / SUPER_ADMIN accounts only. The admin account is created with the seed script.
           </p>
         </div>
 

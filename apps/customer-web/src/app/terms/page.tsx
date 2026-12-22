@@ -14,7 +14,7 @@ function CustomerTermsContent() {
             <Logo />
           </Link>
           <p className="text-sm text-stone-600">
-            Aage badhne se pehle customer Terms &amp; Conditions accept karein.
+            Accept the customer Terms &amp; Conditions before continuing.
           </p>
         </div>
         <TermsAcceptance

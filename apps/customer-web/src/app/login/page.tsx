@@ -46,14 +46,14 @@ export default function LoginPage() {
           <h1 className="text-xl font-bold text-stone-900">Customer login</h1>
         </div>
         <p className="mb-6 text-sm text-stone-600">
-          Apna email ya 10-digit mobile number aur password daaliye.
+          Enter your email or 10-digit mobile number and password.
         </p>
 
         <form onSubmit={onSubmit} className="space-y-4">
           {error && <Alert tone="error">{error}</Alert>}
           {verifyStep && (
             <Alert tone="warning" title="Verification pending">
-              Pehle apna {verifyStep === 'VERIFY_MOBILE' ? 'mobile number' : 'email'} verify karein.{' '}
+              Please verify your {verifyStep === 'VERIFY_MOBILE' ? 'mobile number' : 'email'} first.{' '}
               <Link
                 href={`/verify?step=${verifyStep}&identifier=${encodeURIComponent(identifier.trim())}`}
                 className="font-semibold underline"
@@ -103,7 +103,7 @@ export default function LoginPage() {
         </form>
       </Card>
       <p className="mt-5 text-center text-xs text-stone-500">
-        Home chef hain? Seller web app par login karein. Admin ke liye admin dashboard use karein.
+        Are you a home chef? Log in on the Seller web app. Admins should use the admin dashboard.
       </p>
     </main>
   );

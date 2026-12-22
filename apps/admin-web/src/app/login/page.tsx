@@ -35,7 +35,7 @@ export default function AdminLoginPage() {
       const session = await login({ identifier: identifier.trim(), password });
       if (session.user.role !== 'ADMIN' && session.user.role !== 'SUPER_ADMIN') {
         await logout().catch(() => undefined);
-        setError('Ye account admin nahi hai. Admin dashboard sirf ADMIN/SUPER_ADMIN ke liye hai.');
+        setError('This account is not an admin account. The admin dashboard is only for ADMIN/SUPER_ADMIN users.');
         return;
       }
       router.replace(postAuthPath(session.nextStep, identifier.trim()));
@@ -62,14 +62,14 @@ export default function AdminLoginPage() {
           <h1 className="text-xl font-bold text-stone-900">Admin login</h1>
         </div>
         <p className="mb-6 text-sm text-stone-600">
-          Authorized ADMIN / SUPER_ADMIN email ya mobile aur password daaliye.
+          Enter the authorized ADMIN / SUPER_ADMIN email or mobile and password.
         </p>
 
         <form onSubmit={onSubmit} className="space-y-4">
           {error && <Alert tone="error">{error}</Alert>}
           {verifyStep && (
             <Alert tone="warning" title="Verification pending">
-              Pehle apna {verifyStep === 'VERIFY_MOBILE' ? 'mobile number' : 'email'} verify karein.{' '}
+              Please verify your {verifyStep === 'VERIFY_MOBILE' ? 'mobile number' : 'email'} first.{' '}
               <Link
                 href={`/verify?step=${verifyStep}&identifier=${encodeURIComponent(identifier.trim())}`}
                 className="font-semibold underline"
@@ -116,7 +116,7 @@ export default function AdminLoginPage() {
         </form>
       </Card>
       <p className="mt-5 text-center text-xs text-stone-400">
-        Authorized access only. Customer/seller ke liye alag web apps hain.
+        Authorized access only. Customer and seller have separate web apps.
       </p>
     </main>
   );

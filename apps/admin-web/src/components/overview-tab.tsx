@@ -76,7 +76,7 @@ export function OverviewTab() {
   if (loading && !data) {
     return (
       <Card className="flex items-center justify-center gap-3 p-10 text-stone-600">
-        <Spinner /> <span className="text-sm">Analytics load ho rahe hain...</span>
+        <Spinner /> <span className="text-sm">Loading analytics...</span>
       </Card>
     );
   }
@@ -84,7 +84,7 @@ export function OverviewTab() {
   if (!data) {
     return (
       <Card className="space-y-3 p-6">
-        <Alert tone="error">{error ?? 'Analytics load nahi ho paye.'}</Alert>
+        <Alert tone="error">{error ?? 'Could not load analytics.'}</Alert>
         <Button variant="outline" onClick={() => void load()}>
           Retry
         </Button>
@@ -105,7 +105,7 @@ export function OverviewTab() {
         <div>
           <h2 className="text-xl font-bold text-stone-900">Platform overview</h2>
           <p className="mt-1 text-sm text-stone-600">
-            Orders, revenue, approvals aur users ka live snapshot.
+            Live snapshot of orders, revenue, approvals, and users.
           </p>
         </div>
         <Button variant="outline" onClick={() => void load()} loading={loading}>
@@ -173,7 +173,7 @@ export function OverviewTab() {
         <Card className="p-5">
           <h3 className="font-semibold text-stone-900">Recent orders</h3>
           <div className="mt-4 space-y-3">
-            {recentOrders.length === 0 && <p className="text-sm text-stone-500">Abhi koi order nahi hai.</p>}
+            {recentOrders.length === 0 && <p className="text-sm text-stone-500">No orders yet.</p>}
             {recentOrders.map((order) => (
               <div
                 key={String(order.id)}

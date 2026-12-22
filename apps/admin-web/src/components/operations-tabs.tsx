@@ -107,13 +107,13 @@ export function OrdersTab() {
   }, [load]);
 
   const updateStatus = async (row: AnyRecord, nextStatus: string, note?: string) => {
-    if (!window.confirm(`Order ${row.orderNumber} ko ${orderStatusLabel(nextStatus)} mark karein?`)) return;
+    if (!window.confirm(`Mark order ${row.orderNumber} as ${orderStatusLabel(nextStatus)}?`)) return;
     setBusyId(row.id);
     setError(null);
     setInfo(null);
     try {
       await api.post(`/admin/orders/${row.id}/status`, { status: nextStatus, ...(note ? { note } : {}) });
-      setInfo(`Order ${row.orderNumber} ab ${orderStatusLabel(nextStatus)} hai.`);
+      setInfo(`Order ${row.orderNumber} is now ${orderStatusLabel(nextStatus)}.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -123,7 +123,7 @@ export function OrdersTab() {
   };
 
   const cancelOrder = async (row: AnyRecord) => {
-    const note = window.prompt(`Order ${row.orderNumber} cancel karne ka reason likhein:`);
+    const note = window.prompt(`Enter a reason for cancelling order ${row.orderNumber}:`);
     if (!note || note.trim().length < 3) return;
     await updateStatus(row, 'CANCELLED_BY_ADMIN', note.trim());
   };
@@ -133,7 +133,7 @@ export function OrdersTab() {
       <div>
         <h2 className="text-xl font-bold text-stone-900">Orders</h2>
         <p className="mt-1 text-sm text-stone-600">
-          Sabhi orders dekhein, support ki taraf se status update karein ya cancel/refund karein.
+          View all orders, update status on behalf of support, or cancel/refund.
         </p>
       </div>
 
@@ -179,7 +179,7 @@ export function OrdersTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Orders load ho rahe hain..." />
+          <Spinner label="Loading orders..." />
         ) : (
           <div className="space-y-3">
             {(data?.items ?? []).map((row) => {
@@ -246,7 +246,7 @@ export function OrdersTab() {
                         variant="outline"
                         loading={busyId === row.id}
                         onClick={() => {
-                          const note = window.prompt('Refund reason likhein:');
+                          const note = window.prompt('Enter refund reason:');
                           if (note && note.trim().length >= 3) void updateStatus(row, 'REFUNDED', note.trim());
                         }}
                       >
@@ -268,7 +268,7 @@ export function OrdersTab() {
               );
             })}
             {(data?.items ?? []).length === 0 && (
-              <p className="py-8 text-center text-sm text-stone-500">Is filter mein koi order nahi mila.</p>
+              <p className="py-8 text-center text-sm text-stone-500">No orders found for this filter.</p>
             )}
           </div>
         )}
@@ -333,12 +333,12 @@ export function CouponsTab() {
     setError(null);
     setInfo(null);
     if (!code.trim()) {
-      setError('Coupon code required hai.');
+      setError('Coupon code is required.');
       return;
     }
     const value = Number(discountValue);
     if (!Number.isFinite(value) || value <= 0) {
-      setError('Discount value 0 se bada hona chahiye.');
+      setError('Discount value must be greater than 0.');
       return;
     }
     setBusy(true);
@@ -358,7 +358,7 @@ export function CouponsTab() {
         perUserUsageLimit: Number(perUserUsageLimit) || 1,
         isActive,
       });
-      setInfo(`Coupon ${code.trim().toUpperCase()} create ho gaya.`);
+      setInfo(`Coupon ${code.trim().toUpperCase()} created.`);
       setCode('');
       setTitle('');
       setDescription('');
@@ -380,7 +380,7 @@ export function CouponsTab() {
     setInfo(null);
     try {
       await api.patch(`/admin/coupons/${row.id}`, { isActive: !row.isActive });
-      setInfo(`${row.code} ${row.isActive ? 'deactivate' : 'activate'} ho gaya.`);
+      setInfo(`${row.code} ${row.isActive ? 'deactivated' : 'activated'}.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -390,13 +390,13 @@ export function CouponsTab() {
   };
 
   const deactivateCoupon = async (row: AnyRecord) => {
-    if (!window.confirm(`${row.code} delete/deactivate confirm karein?`)) return;
+    if (!window.confirm(`Confirm delete/deactivate for ${row.code}?`)) return;
     setBusyId(row.id);
     setError(null);
     setInfo(null);
     try {
       await api.delete(`/admin/coupons/${row.id}`);
-      setInfo(`${row.code} deactivate ho gaya.`);
+      setInfo(`${row.code} deactivated.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -410,7 +410,7 @@ export function CouponsTab() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-stone-900">Coupons</h2>
-          <p className="mt-1 text-sm text-stone-600">Discount coupons create, activate/deactivate aur manage karein.</p>
+          <p className="mt-1 text-sm text-stone-600">Create, activate/deactivate, and manage discount coupons.</p>
         </div>
         <Button variant="outline" onClick={() => setShowForm((value) => !value)}>
           <Plus className="h-4 w-4" /> {showForm ? 'Close form' : 'New coupon'}
@@ -493,7 +493,7 @@ export function CouponsTab() {
         >
           <Input
             className="w-56 flex-1"
-            placeholder="Code ya title search karein"
+            placeholder="Search by code or title"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -509,7 +509,7 @@ export function CouponsTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Coupons load ho rahe hain..." />
+          <Spinner label="Loading coupons..." />
         ) : (
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {(data?.items ?? []).map((row) => (
@@ -545,7 +545,7 @@ export function CouponsTab() {
               </div>
             ))}
             {(data?.items ?? []).length === 0 && (
-              <p className="col-span-full py-8 text-center text-sm text-stone-500">Koi coupon nahi mila.</p>
+              <p className="col-span-full py-8 text-center text-sm text-stone-500">No coupons found.</p>
             )}
           </div>
         )}
@@ -588,13 +588,13 @@ export function PayoutsTab() {
     let remarks: string | undefined;
     let utrNumber: string | undefined;
     if (decision === 'APPROVE') {
-      if (!window.confirm(`${row.requestNumber} approve karein?`)) return;
+      if (!window.confirm(`Approve ${row.requestNumber}?`)) return;
     } else if (decision === 'REJECT') {
-      const entered = window.prompt('Rejection remarks likhein:');
+      const entered = window.prompt('Enter rejection remarks:');
       if (!entered || entered.trim().length < 3) return;
       remarks = entered.trim();
     } else {
-      const utr = window.prompt('UTR / payment reference number likhein:');
+      const utr = window.prompt('Enter the UTR / payment reference number:');
       if (!utr || utr.trim().length < 4) return;
       utrNumber = utr.trim();
       const note = window.prompt('Remarks (optional):') ?? undefined;
@@ -609,7 +609,7 @@ export function PayoutsTab() {
         ...(remarks ? { remarks } : {}),
         ...(utrNumber ? { utrNumber } : {}),
       });
-      setInfo(`${row.requestNumber}: ${decision} ho gaya.`);
+      setInfo(`${row.requestNumber}: ${decision} completed.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -622,7 +622,7 @@ export function PayoutsTab() {
     <div className="space-y-4">
       <div>
         <h2 className="text-xl font-bold text-stone-900">Payout requests</h2>
-        <p className="mt-1 text-sm text-stone-600">Seller/rider payout approve karein, paid mark karein ya reject karein.</p>
+        <p className="mt-1 text-sm text-stone-600">Approve, mark as paid, or reject seller/rider payouts.</p>
       </div>
 
       <Card className="space-y-4 p-4">
@@ -651,7 +651,7 @@ export function PayoutsTab() {
         {info && <Alert tone="success">{info}</Alert>}
 
         {loading && !data ? (
-          <Spinner label="Payouts load ho rahe hain..." />
+          <Spinner label="Loading payouts..." />
         ) : (
           <div className="space-y-3">
             {(data?.items ?? []).map((row) => (
@@ -700,7 +700,7 @@ export function PayoutsTab() {
               </div>
             ))}
             {(data?.items ?? []).length === 0 && (
-              <p className="py-8 text-center text-sm text-stone-500">Is filter mein koi payout request nahi mili.</p>
+              <p className="py-8 text-center text-sm text-stone-500">No payout requests found for this filter.</p>
             )}
           </div>
         )}
@@ -729,7 +729,7 @@ const SETTING_META: { key: string; label: string; hint: string; fallback: string
   {
     key: 'cod.enabled',
     label: 'COD enabled',
-    hint: 'true / false — Cash on Delivery ko globally on/off karein.',
+    hint: 'true / false — Turn Cash on Delivery on/off globally.',
     fallback: 'true',
   },
   {
@@ -754,7 +754,7 @@ const SETTING_META: { key: string; label: string; hint: string; fallback: string
   {
     key: 'order.sellerResponseTimeoutSeconds',
     label: 'Seller response timeout (seconds)',
-    hint: 'Kitchen ko order accept/reject karne ke liye kitna time milega (30–3600).',
+    hint: 'Time given to the kitchen to accept/reject an order (30–3600).',
     fallback: '180',
   },
 ];
@@ -808,14 +808,14 @@ export function SettingsTab() {
       try {
         value = JSON.parse(raw);
       } catch {
-        setError(`${key}: valid JSON value daalein (numbers ke liye 10, boolean ke liye true/false, arrays ke liye []).`);
+        setError(`${key}: enter a valid JSON value (10 for numbers, true/false for booleans, [] for arrays).`);
         return;
       }
     }
     setBusyKey(key);
     try {
       await api.put(`/admin/settings/${encodeURIComponent(key)}`, { value });
-      setInfo(`${key} update ho gaya.`);
+      setInfo(`${key} updated.`);
       await load();
     } catch (err) {
       setError(errorMessage(err));
@@ -829,7 +829,7 @@ export function SettingsTab() {
       <div>
         <h2 className="text-xl font-bold text-stone-900">Platform settings</h2>
         <p className="mt-1 text-sm text-stone-600">
-          Commission, delivery fees, COD toggle, support number aur seller response timeout yahan se control karein.
+          Control commission, delivery fees, COD toggle, support number, and seller response timeout here.
         </p>
       </div>
 
@@ -846,7 +846,7 @@ export function SettingsTab() {
       {info && <Alert tone="success">{info}</Alert>}
 
       {loading ? (
-        <Spinner label="Settings load ho rahi hain..." />
+        <Spinner label="Loading settings..." />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {SETTING_META.map((meta) => (

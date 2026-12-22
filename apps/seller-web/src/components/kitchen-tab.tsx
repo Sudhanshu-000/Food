@@ -42,8 +42,8 @@ export function KitchenTab({ profile }: { profile: SellerProfileLite }) {
       setStatus(response.kitchenStatus);
       setNotice(
         next === 'ONLINE'
-          ? 'Kitchen ONLINE hai — 2 KM radius ke customers ko aapke approved dishes dikh rahe hain.'
-          : 'Kitchen OFFLINE hai — customers ko nahi dikhega. Wapas ONLINE karna ho to button dabayein.',
+          ? 'Your kitchen is ONLINE — customers within 2 KM can see your approved dishes.'
+          : 'Your kitchen is OFFLINE — customers cannot see it. Click the button to go ONLINE again.',
       );
       await refreshMe();
     } catch (err) {
@@ -72,8 +72,8 @@ export function KitchenTab({ profile }: { profile: SellerProfileLite }) {
               <h2 className="text-lg font-bold text-stone-900">Kitchen status</h2>
               <p className="mt-1 text-sm text-stone-600">
                 {status === 'ONLINE'
-                  ? 'LIVE — customers aapki kitchen dekh sakte hain (approved dishes ke saath).'
-                  : 'OFFLINE — naye orders nahi milenge jab tak ONLINE nahi karte.'}
+                  ? 'LIVE — customers can see your kitchen (with approved dishes).'
+                  : 'OFFLINE — you will not receive new orders until you go ONLINE.'}
               </p>
               <div className="mt-2">
                 <Badge tone={status === 'ONLINE' ? 'green' : 'amber'}>{status}</Badge>
@@ -185,8 +185,8 @@ export function KitchenTab({ profile }: { profile: SellerProfileLite }) {
               {formatINR(me?.wallet?.balance ?? 0)}
             </p>
             <p className="mt-1 text-xs text-stone-500">
-              Order delivered hone ke baad seller earning wallet mein credit hoti hai. Payout requests
-              mobile app / admin support se process hoti hain.
+              Seller earnings are credited to the wallet after an order is delivered. Payout requests
+              are processed through the mobile app or admin support.
             </p>
           </Card>
 
@@ -197,19 +197,19 @@ export function KitchenTab({ profile }: { profile: SellerProfileLite }) {
             <ul className="mt-3 space-y-2 text-sm text-stone-600">
               <li className="flex items-start gap-2">
                 <BadgeIndianRupee className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
-                Har order ka payment, commission aur settlement backend ledger mein record hota hai.
+                Payment, commission, and settlement for every order are recorded in the backend ledger.
               </li>
               <li className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
-                Customer ko aapka exact address kabhi nahi dikhta — sirf area aur distance.
+                Customers never see your exact address — only the area and distance.
               </li>
               <li className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-stone-400" />
-                Naye dishes admin approval ke baad hi customers ko dikhte hain.
+                New dishes become visible to customers only after admin approval.
               </li>
             </ul>
             <Alert tone="info" className="mt-4">
-              Kitchen photo, hygiene aur ID verify admin approval ke waqt check ki jaati hai.
+              Kitchen photos, hygiene, and ID verification are checked at the time of admin approval.
             </Alert>
           </Card>
         </div>

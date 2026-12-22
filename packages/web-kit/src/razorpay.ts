@@ -50,7 +50,7 @@ export async function openRazorpayCheckout(
 ): Promise<RazorpayHandlerResponse> {
   const loaded = await loadRazorpayScript();
   if (!loaded || !window.Razorpay) {
-    throw new Error('Razorpay checkout load nahi hua. Internet connection check karein.');
+    throw new Error('Razorpay checkout could not load. Please check your internet connection.');
   }
   const RazorpayCtor = window.Razorpay;
   return new Promise<RazorpayHandlerResponse>((resolve, reject) => {
@@ -65,7 +65,7 @@ export async function openRazorpayCheckout(
       theme: { color: '#ea580c' },
       handler: (response: RazorpayHandlerResponse) => resolve(response),
       modal: {
-        ondismiss: () => reject(new Error('Payment cancelled. Aap dobara try kar sakte hain.')),
+        ondismiss: () => reject(new Error('Payment cancelled. You can try again.')),
       },
     });
     instance.on?.('payment.failed', (payload) => {

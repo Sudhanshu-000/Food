@@ -105,11 +105,11 @@ function VerifyContent() {
     setError(null);
     setInfo(null);
     if (!identifier.trim()) {
-      setError('Pehle identifier (email/mobile) daaliye.');
+      setError('Please enter the identifier (email/mobile) first.');
       return;
     }
     if (!/^\d{6}$/.test(otp.trim())) {
-      setError('OTP exactly 6 digits ka hona chahiye.');
+      setError('OTP must be exactly 6 digits.');
       return;
     }
     setBusy(true);
@@ -125,8 +125,8 @@ function VerifyContent() {
         setOtp('');
         setInfo(
           result.nextStep === 'VERIFY_EMAIL'
-            ? 'Mobile verified! Ab email par aaya 6-digit OTP daaliye.'
-            : 'Email verified! Ab mobile number verify karein.',
+            ? 'Mobile verified! Now enter the 6-digit OTP sent to your email.'
+            : 'Email verified! Now verify your mobile number.',
         );
         // Update stored pending so the next step knows the new identifier/step.
         try {
@@ -159,7 +159,7 @@ function VerifyContent() {
     setError(null);
     setInfo(null);
     if (!identifier.trim()) {
-      setError('Identifier missing — pehle email/mobile daaliye.');
+      setError('Identifier missing — please enter your email/mobile first.');
       return;
     }
     setResending(true);
@@ -173,8 +173,8 @@ function VerifyContent() {
       setCooldown(result.resendAfterSeconds ?? 30);
       setInfo(
         result.requiresFirebase
-          ? result.message ?? 'Is number ke liye Firebase Phone Auth zaroori hai.'
-          : `Naya OTP ${channel === 'EMAIL' ? 'email' : 'mobile'} par bheja gaya.`,
+          ? result.message ?? 'Firebase Phone Auth is required for this number.'
+          : `A new OTP has been sent to your ${channel === 'EMAIL' ? 'email' : 'mobile'}.`,
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -197,8 +197,8 @@ function VerifyContent() {
         </div>
         <p className="mb-5 text-sm text-stone-600">
           {channel === 'MOBILE'
-            ? 'Mobile number par bheja gaya 6-digit OTP daaliye.'
-            : 'Aapke email par bheja gaya 6-digit OTP daaliye (spam folder bhi check karein).'}
+            ? 'Enter the 6-digit OTP sent to your mobile number.'
+            : 'Enter the 6-digit OTP sent to your email (also check your spam folder).'}
         </p>
 
         <div className="mb-4 flex gap-2 text-xs font-semibold">
@@ -220,15 +220,15 @@ function VerifyContent() {
 
         {devOtp && (
           <Alert tone="warning" title="Development mode OTP" className="mb-4">
-            Provider configured nahi hai, isliye OTP screen par dikh raha hai:{' '}
+            The provider is not configured, so the OTP is shown on screen:{' '}
             <span className="font-mono text-base font-bold tracking-widest">{devOtp}</span>
           </Alert>
         )}
         {requiresFirebase && (
           <Alert tone="info" title="Firebase Phone Auth required" className="mb-4">
-            Mobile verification ke liye Firebase Phone Auth chahiye. Local testing ke liye backend
+            Mobile verification requires Firebase Phone Auth. For local testing, set the backend
             <code className="mx-1 rounded bg-black/5 px-1">FIREBASE_CLIENT_SIDE_PHONE_AUTH=false</code>
-            karein ya SMS webhook configure karein.
+            to false or configure an SMS webhook.
           </Alert>
         )}
         {info && (
@@ -246,7 +246,7 @@ function VerifyContent() {
           <Field
             label={channel === 'MOBILE' ? 'Mobile number' : 'Email address'}
             htmlFor="identifier"
-            hint="Galat hai? Sahi identifier edit karke OTP resend karein."
+            hint="Wrong? Edit the identifier above and resend the OTP."
           >
             <Input
               id="identifier"

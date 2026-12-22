@@ -203,7 +203,7 @@ export class LegalService implements OnModuleInit {
     if (doc.version !== input.version) {
       throw ApiException.badRequest(
         'TERMS_VERSION_CHANGED',
-        'Terms & Conditions update ho gaye hain. Naya version padhkar dobara accept karein.',
+        'Terms & Conditions have been updated. Please read and accept the new version.',
         { activeVersion: doc.version },
       );
     }

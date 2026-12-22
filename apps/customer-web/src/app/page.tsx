@@ -26,14 +26,14 @@ export default function LandingPage() {
       <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-10 md:grid-cols-2 md:pt-16">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white px-3 py-1 text-xs font-semibold text-orange-700">
-            <MapPin className="h-3.5 w-3.5" /> Sirf 2 KM ke andar — hyperlocal
+            <MapPin className="h-3.5 w-3.5" /> Within 2 KM only — hyperlocal
           </span>
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-stone-900 text-balance md:text-5xl">
-            Ghar jaisa khana, <span className="text-orange-600">paas ke home chef</span> se.
+            Home-style food, <span className="text-orange-600">from nearby home chefs</span>.
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-stone-600">
-            Roz ke dabbe, rajma-chawal ya custom meal — verified home kitchens se fresh banaya
-            hua khana, aapke ghar tak garam-garam. Har kitchen sirf 2 KM radius mein hai.
+            Daily tiffins, rajma-chawal, or a custom meal — freshly cooked by verified home kitchens,
+            delivered hot to your door. Every kitchen is within a strict 2 KM radius.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
@@ -50,8 +50,8 @@ export default function LandingPage() {
             </Link>
           </div>
           <p className="mt-4 text-xs text-stone-500">
-            Home chef banna hai? Seller web app par register karein — KYC verify hone ke baad
-            kitchen live ho jayega.
+            Want to become a home chef? Register on the Seller web app — after KYC verification,
+            your kitchen will go live.
           </p>
         </div>
 
@@ -60,22 +60,22 @@ export default function LandingPage() {
             {
               icon: MapPin,
               title: 'Hard 2 KM radius',
-              text: 'Sirf nearby approved kitchens dikhte hain — khana fresh aur time par pahunchta hai.',
+              text: 'Only nearby approved kitchens are shown — fresh food that arrives on time.',
             },
             {
               icon: ShieldCheck,
               title: 'Verified home chefs',
-              text: 'Har kitchen admin approval, live kitchen photo aur hygiene check ke baad live hota hai.',
+              text: 'Every kitchen goes live only after admin approval, a live kitchen photo, and a hygiene check.',
             },
             {
               icon: Clock,
               title: 'Live order tracking',
-              text: 'Order confirm hone se delivery tak har status update, OTP-verified handover.',
+              text: 'Status updates at every step from order confirmation to delivery, with OTP-verified handover.',
             },
             {
               icon: Sparkles,
               title: 'Custom meals',
-              text: 'Apna meal request bhejein, nearby chefs bid karenge, aap best choose karein.',
+              text: 'Send a meal request, nearby chefs will bid, and you choose the best one.',
             },
           ].map((feature) => (
             <div
@@ -98,7 +98,7 @@ export default function LandingPage() {
             ))}
           </div>
           <p className="max-w-2xl text-lg font-medium text-stone-800">
-            “Maa ke haath ka khana, par order karna easy.” — Ghar Ka Khana ka promise.
+            “Home-cooked food, made easy to order.” — the Ghar Ka Khana promise.
           </p>
           <p className="text-xs text-stone-500">
             © {new Date().getFullYear()} Ghar Ka Khana · Home-cooked with love

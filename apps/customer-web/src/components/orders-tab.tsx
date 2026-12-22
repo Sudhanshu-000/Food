@@ -59,7 +59,7 @@ export function OrdersTab({ refreshKey }: { refreshKey: number }) {
     setNotice(null);
     try {
       await api.post(`/orders/${orderId}/cancel`, { reason: 'Cancelled by customer from web' });
-      setNotice('Order cancel ho gaya.');
+      setNotice('Order cancelled.');
       await load(true);
     } catch (err) {
       setError(errorMessage(err));
@@ -72,7 +72,7 @@ export function OrdersTab({ refreshKey }: { refreshKey: number }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-stone-600">
-          Live status har 20 seconds mein refresh hota hai. Cancel options sirf kitchen accept karne se pehle.
+          Live status refreshes every 20 seconds. Cancellation is available only before the kitchen accepts the order.
         </p>
         <Button variant="outline" size="sm" onClick={() => void load(true)} loading={refreshing}>
           <RefreshCw className="h-4 w-4" /> Refresh
@@ -83,13 +83,13 @@ export function OrdersTab({ refreshKey }: { refreshKey: number }) {
       {error && <Alert tone="error">{error}</Alert>}
 
       {loading ? (
-        <Spinner label="Orders load ho rahe hain…" />
+        <Spinner label="Loading orders…" />
       ) : orders.length === 0 ? (
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
           <Utensils className="h-10 w-10 text-orange-400" />
-          <p className="font-semibold text-stone-900">Abhi koi order nahi hai</p>
+          <p className="font-semibold text-stone-900">No orders yet</p>
           <p className="max-w-sm text-sm text-stone-600">
-            Nearby kitchens tab se apna favourite ghar jaisa khana order karein.
+            Order your favourite home-style food from the Nearby kitchens tab.
           </p>
         </Card>
       ) : (
@@ -154,7 +154,7 @@ export function OrdersTab({ refreshKey }: { refreshKey: number }) {
                 {order.deliveryOtp && (
                   <Alert tone="info" className="mt-3">
                     Delivery OTP: <span className="font-mono text-base font-bold tracking-widest">{order.deliveryOtp}</span>{' '}
-                    — rider ko deliver karte waqt batayein.
+                    — share this with the rider at delivery.
                   </Alert>
                 )}
 

@@ -87,7 +87,7 @@ export function KycForm({
   const detectLocation = () => {
     setError(null);
     if (!navigator.geolocation) {
-      setError('Location support nahi hai — latitude/longitude manually daalein.');
+      setError('Location is not supported — enter latitude/longitude manually.');
       return;
     }
     setLocating(true);
@@ -99,7 +99,7 @@ export function KycForm({
       },
       () => {
         setLocating(false);
-        setError('Location permission nahi mili. Manually latitude/longitude daalein.');
+        setError('Location permission was not granted. Enter latitude/longitude manually.');
       },
       { enableHighAccuracy: true, timeout: 12000 },
     );
@@ -111,30 +111,30 @@ export function KycForm({
     setSuccess(null);
 
     if (!kitchenPhoto) {
-      setError('Kitchen ki live camera photo zaroori hai. "Open live camera" se photo lein.');
+      setError('A live camera photo of the kitchen is required. Take a photo using "Open live camera".');
       return;
     }
     const latitude = Number(form.latitude);
     const longitude = Number(form.longitude);
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-      setError('Valid latitude daalein (ya "Use my location" dabayein).');
+      setError('Enter a valid latitude (or click "Use my location").');
       return;
     }
     if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-      setError('Valid longitude daalein (ya "Use my location" dabayein).');
+      setError('Enter a valid longitude (or click "Use my location").');
       return;
     }
     if (!/^\d{6}$/.test(form.pincode.trim())) {
-      setError('Pincode 6 digits ka hona chahiye.');
+      setError('Pincode must be 6 digits.');
       return;
     }
     if (form.fssaiNumber.trim() && !/^\d{14}$/.test(form.fssaiNumber.trim())) {
-      setError('FSSAI number 14 digits ka hona chahiye.');
+      setError('FSSAI number must be 14 digits.');
       return;
     }
     const prep = Number(form.prepTimeMinutes);
     if (!Number.isFinite(prep) || prep < 5 || prep > 240) {
-      setError('Prep time 5 se 240 minutes ke beech hona chahiye.');
+      setError('Prep time must be between 5 and 240 minutes.');
       return;
     }
 
@@ -170,7 +170,7 @@ export function KycForm({
     try {
       await api.post('/auth/seller/kyc', payload);
       await refreshMe();
-      setSuccess('Kitchen profile submit ho gaya! Admin approval ka wait karein — approve hote hi kitchen live ho jayega.');
+      setSuccess('Kitchen profile submitted! Please wait for admin approval — your kitchen will go live as soon as it is approved.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(errorMessage(err));
@@ -186,8 +186,8 @@ export function KycForm({
         <h2 className="text-lg font-bold text-stone-900">Kitchen KYC & profile</h2>
       </div>
       <p className="mb-5 text-sm text-stone-600">
-        Admin aapki profile tabhi approve karega jab details sahi hon aur photos live camera se li gayi hon.
-        Exact kitchen address customers ko kabhi nahi dikhta — sirf area aur distance.
+        An admin will approve your profile only when the details are correct and the photos are taken with the live camera.
+        Customers never see the exact kitchen address — only the area and distance.
       </p>
 
       {error && (
@@ -225,19 +225,19 @@ export function KycForm({
           </Field>
         </div>
 
-        <Field label="Short bio (optional)" htmlFor="bio" hint="Customers ko aapke khane ki specialty batayein.">
+        <Field label="Short bio (optional)" htmlFor="bio" hint="Tell customers what makes your food special.">
           <Textarea
             id="bio"
             value={form.bio}
             onChange={(e) => set('bio', e.target.value)}
-            placeholder="Ghar jaisa North Indian khana, fresh ingredients ke saath..."
+            placeholder="Home-style North Indian food made with fresh ingredients..."
           />
         </Field>
 
         <div className="space-y-4 rounded-xl border border-stone-200 bg-stone-50 p-4">
           <h3 className="text-sm font-semibold text-stone-900">Live camera photos (no gallery uploads)</h3>
           <p className="text-xs text-stone-500">
-            Photos Cloudinary par signed upload se jaati hain. Backend .env mein CLOUDINARY_* keys zaroori hain.
+            Photos are uploaded to Cloudinary via signed upload. CLOUDINARY_* keys are required in the backend .env.
           </p>
           <LiveCameraCapture
             purpose="KITCHEN_HYGIENE"
@@ -368,7 +368,7 @@ export function KycForm({
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Latitude" htmlFor="kyc-latitude" hint="Location detect karne se auto-fill hota hai.">
+            <Field label="Latitude" htmlFor="kyc-latitude" hint="Auto-filled when you detect your location.">
               <Input
                 id="kyc-latitude"
                 value={form.latitude}

@@ -66,7 +66,7 @@ export function TermsAcceptance({ audience, onDone }: TermsAcceptanceProps) {
       <Card className="p-10">
         <div className="flex flex-col items-center gap-3 text-stone-600">
           <Spinner />
-          <p className="text-sm">Terms &amp; Conditions load ho rahe hain...</p>
+          <p className="text-sm">Loading Terms &amp; Conditions...</p>
         </div>
       </Card>
     );
@@ -75,7 +75,7 @@ export function TermsAcceptance({ audience, onDone }: TermsAcceptanceProps) {
   if (!doc) {
     return (
       <Card className="space-y-4 p-7">
-        <Alert tone="error">{error ?? 'Terms & Conditions load nahi ho paye.'}</Alert>
+        <Alert tone="error">{error ?? 'Could not load Terms & Conditions.'}</Alert>
         <Button variant="outline" onClick={() => void load()}>
           Try again
         </Button>
@@ -108,7 +108,7 @@ export function TermsAcceptance({ audience, onDone }: TermsAcceptanceProps) {
         {error && <Alert tone="error">{error}</Alert>}
         {alreadyAccepted ? (
           <Alert tone="success">
-            Aapne {doc.title} (v{doc.version}) accept kar liya hai
+            You have accepted {doc.title} (v{doc.version})
             {doc.acceptedAt ? ` — ${formatDateTime(doc.acceptedAt)}` : ''}.
           </Alert>
         ) : (
@@ -120,8 +120,8 @@ export function TermsAcceptance({ audience, onDone }: TermsAcceptanceProps) {
               className="mt-0.5 h-4 w-4 rounded border-stone-300 text-orange-600 focus:ring-orange-500"
             />
             <span>
-              Maine <strong>{doc.title}</strong> (version {doc.version}) poora padh liya hai aur main in
-              Terms &amp; Conditions se agree karta/karti hoon.
+              I have read the full <strong>{doc.title}</strong> (version {doc.version}) and I
+              agree to these Terms &amp; Conditions.
             </span>
           </label>
         )}

@@ -55,6 +55,7 @@ export const ROUTES: RouteDefinition[] = [
   { id: 'admin:legal-documents-audiences', method: 'GET', pattern: /^\/admin\/legal-documents\/audiences$/, service: 'auth', roles: ADMIN },
   { id: 'admin:legal-document-activate', method: 'POST', pattern: /^\/admin\/legal-documents\/[^/]+\/activate$/, service: 'auth', roles: ADMIN },
   { id: 'admin:users', method: 'GET', pattern: /^\/admin\/users$/, service: 'auth', roles: ADMIN },
+  { id: 'admin:user-create', method: 'POST', pattern: /^\/admin\/users$/, service: 'auth', roles: ADMIN },
   { id: 'admin:user-patch', method: 'PATCH', pattern: /^\/admin\/users\/[^/]+$/, service: 'auth', roles: ADMIN },
   { id: 'admin:user-reset', method: 'POST', pattern: /^\/admin\/users\/[^/]+\/reset-password$/, service: 'auth', roles: ADMIN },
   { id: 'admin:sellers', method: 'GET', pattern: /^\/admin\/sellers$/, service: 'auth', roles: ADMIN },
